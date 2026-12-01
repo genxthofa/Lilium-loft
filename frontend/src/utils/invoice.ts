@@ -29,14 +29,22 @@ export function getInvoiceNumber(order: Order): string {
   }
 }
 
-export function getInvoiceStampText(status: string): string {
+export function getInvoiceStampText(
+  status: string,
+  paymentMethod?: string,
+  paymentMethodTitle?: string
+): string {
+  const isCod =
+    (paymentMethod || '').trim().toLowerCase() === 'cod' ||
+    (paymentMethodTitle || '').toLowerCase().includes('cash on delivery');
+
   switch (status.toLowerCase()) {
     case 'completed':
     case 'processing':
     case 'in-processing':
     case 'dispatch':
     case 'out-for-delivery':
-      return 'RECEIVED';
+      return isCod ? '' : 'RECEIVED';
     case 'refunded':
       return 'REFUNDED';
     case 'cancelled':
@@ -45,7 +53,7 @@ export function getInvoiceStampText(status: string): string {
     case 'pending':
       return 'PENDING';
     default:
-      return 'RECEIVED';
+      return isCod ? '' : 'RECEIVED';
   }
 }
 
@@ -384,7 +392,7 @@ export function renderInvoiceBodyHTML(order: Order, withPageBreak = false): stri
   const invoiceNo = getInvoiceNumber(order);
   const orderDate = formatInvoiceDate(order.dateCreated);
   const paymentMethod = (order.paymentMethod || order.paymentMethodTitle || 'phonepe').toLowerCase();
-  const stampText = getInvoiceStampText(order.status);
+  const stampText = getInvoiceStampText(order.status, order.paymentMethod, order.paymentMethodTitle);
 
   const billName = `${order.billing?.firstName || ''} ${order.billing?.lastName || ''}`.trim() || order.customerName || 'Customer';
   const billAddr1 = order.billing?.address1 || '';
@@ -529,7 +537,7 @@ export function renderInvoiceBodyHTML(order: Order, withPageBreak = false): stri
       <table class="layout-table" style="margin-top: 24px;">
       <tr>
         <td style="width: 58%; vertical-align: middle; text-align: center; padding-top: 28px;">
-          <div class="stamp">${stampText}</div>
+          ${stampText ? `<div class="stamp">${stampText}</div>` : ''}
         </td>
         <td style="width: 42%; vertical-align: top;">
           <table class="totals-table">
@@ -798,7 +806,7 @@ export function renderCustomerInvoiceBodyHTML(order: Order): string {
   const invoiceNo = getInvoiceNumber(order);
   const orderDate = formatInvoiceDate(order.dateCreated);
   const paymentMethod = (order.paymentMethod || order.paymentMethodTitle || 'phonepe').toLowerCase();
-  const stampText = getInvoiceStampText(order.status);
+  const stampText = getInvoiceStampText(order.status, order.paymentMethod, order.paymentMethodTitle);
 
   const billName = `${order.billing?.firstName || ''} ${order.billing?.lastName || ''}`.trim() || order.customerName || 'Customer';
   const billAddr1 = order.billing?.address1 || '';
@@ -924,7 +932,7 @@ export function renderCustomerInvoiceBodyHTML(order: Order): string {
       <table class="layout-table" style="margin-top: 24px;">
       <tr>
         <td style="width: 58%; vertical-align: middle; text-align: center; padding-top: 28px;">
-          <div class="stamp">${stampText}</div>
+          ${stampText ? `<div class="stamp">${stampText}</div>` : ''}
         </td>
         <td style="width: 42%; vertical-align: top;">
           <table class="totals-table">

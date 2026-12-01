@@ -33,7 +33,12 @@ export function TopHeader() {
         );
       }
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Sync failed: could not reach the backend.'));
+      const msg = getErrorMessage(err, 'Sync failed: could not reach the backend.');
+      if (msg.toLowerCase().includes('already running')) {
+        toast.warning(msg);
+      } else {
+        toast.error(msg);
+      }
     } finally {
       useUIStore.getState().setIsManualSyncing(false);
     }

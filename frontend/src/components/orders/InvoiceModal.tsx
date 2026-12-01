@@ -49,7 +49,7 @@ export function InvoiceModal({
   const invoiceNo = getInvoiceNumber(order);
   const orderDate = formatInvoiceDate(order.dateCreated);
   const paymentMethod = (order.paymentMethod || order.paymentMethodTitle || 'phonepe').toLowerCase();
-  const stampText = getInvoiceStampText(order.status);
+  const stampText = getInvoiceStampText(order.status, order.paymentMethod, order.paymentMethodTitle);
 
   const billName =
     `${order.billing?.firstName || ''} ${order.billing?.lastName || ''}`.trim() ||
@@ -357,9 +357,11 @@ export function InvoiceModal({
             <div className="mt-8 flex flex-col sm:flex-row justify-between items-center sm:items-start gap-6">
               {/* Slanted Stamp */}
               <div className="w-full sm:w-[55%] flex items-center justify-center py-6 select-none pointer-events-none">
-                <div className="border-[3px] border-[#a87575] text-[#a87575] font-extrabold tracking-widest text-base sm:text-lg px-4 py-1.5 rounded-md -rotate-[45deg] opacity-85 uppercase bg-white/80">
-                  {stampText}
-                </div>
+                {stampText && (
+                  <div className="border-[3px] border-[#a87575] text-[#a87575] font-extrabold tracking-widest text-base sm:text-lg px-4 py-1.5 rounded-md -rotate-[45deg] opacity-85 uppercase bg-white/80">
+                    {stampText}
+                  </div>
+                )}
               </div>
 
               {/* Totals Table */}

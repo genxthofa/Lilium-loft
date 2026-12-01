@@ -26,7 +26,6 @@ import { Badge } from '@/components/ui/badge';
 import { FilterModal } from '@/components/ui/filter-modal';
 // import { InvoiceModal } from '@/components/orders/InvoiceModal';
 import { OrderDetailModal } from '@/components/orders/OrderDetailModal';
-import { EditOrderModal } from '@/components/orders/EditOrderModal';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { getErrorMessage } from '@/utils/errors';
 // import { BulkInvoiceModal } from '@/components/orders/BulkInvoiceModal';
@@ -56,8 +55,7 @@ import { exportToCSV } from '@/utils/csv';
 
 export function OrdersListPage() {
   const navigate = useNavigate();
-  const { orders, updateOrder, deleteOrder } = useOrderStore();
-  const [editingOrder, setEditingOrder] = useState<Order | null>(null);
+  const { orders, deleteOrder } = useOrderStore();
   const [deletingOrder, setDeletingOrder] = useState<Order | null>(null);
   const [deleting, setDeleting] = useState(false);
   // const { generatedInvoiceIds, generateInvoice } = useUIStore();
@@ -783,10 +781,10 @@ export function OrdersListPage() {
                             <Button
                               variant="ghost"
                               size="icon"
-                              onClick={() => setEditingOrder(order)}
+                              onClick={() => navigate(`/orders/${order.id}`)}
                               className="h-7 w-7 text-slate-500 hover:text-slate-900 hover:bg-slate-100"
-                              title="Edit Order"
-                              aria-label="Edit Order"
+                              title="View / Edit Order"
+                              aria-label="View / Edit Order"
                             >
                               <Edit className="h-3.5 w-3.5" />
                             </Button>
@@ -898,24 +896,6 @@ export function OrdersListPage() {
         onOpenChange={setBulkInvoiceOpen}
       />
       */}
-      {/* Edit Order Modal */}
-      <EditOrderModal
-        order={editingOrder}
-        open={Boolean(editingOrder)}
-        onOpenChange={(open) => {
-          if (!open) setEditingOrder(null);
-        }}
-        onSave={async (orderId, payload) => {
-          try {
-            await updateOrder(orderId, payload);
-            toast.success('Order updated successfully.');
-          } catch (err) {
-            toast.error(getErrorMessage(err));
-            throw err;
-          }
-        }}
-      />
-
       {/* Delete Order Confirmation */}
       <ConfirmDialog
         open={Boolean(deletingOrder)}
