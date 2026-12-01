@@ -162,7 +162,7 @@ export function ReportsPage() {
 
         <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
           <Select value={period} onValueChange={setPeriod}>
-            <SelectTrigger className="flex-1 sm:w-36 bg-white">
+            <SelectTrigger className="flex-1 sm:w-44 bg-white">
               <Calendar className="h-4 w-4 mr-2 text-slate-400" />
               <SelectValue />
             </SelectTrigger>

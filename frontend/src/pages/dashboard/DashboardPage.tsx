@@ -159,7 +159,7 @@ export function DashboardPage() {
               }
             }}
           >
-            <SelectTrigger className="w-full sm:w-36 bg-white">
+            <SelectTrigger className="w-full sm:w-44 bg-white">
               <Calendar className="h-4 w-4 mr-2 text-slate-400" />
               <SelectValue placeholder="Period" />
             </SelectTrigger>
