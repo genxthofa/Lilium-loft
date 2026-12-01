@@ -234,16 +234,12 @@ HTML;
         $currency = $order->currency === 'INR' ? '₹' : e(($order->currency ?: 'INR').' ');
         $payment = e(ucwords($order->payment_method_title ?: ($order->payment_method ?: 'Online')));
 
-        $isCod = strtolower(trim((string) $order->payment_method)) === 'cod'
-            || str_contains(strtolower((string) $order->payment_method_title), 'cash on delivery');
-
         $stampText = match (strtolower((string) $order->status)) {
             'refunded' => 'REFUNDED',
             'cancelled' => 'CANCELLED',
             'on-hold', 'pending' => 'PENDING',
-            default => $isCod ? '' : 'RECEIVED',
+            default => 'RECEIVED',
         };
-        $stampHtml = $stampText !== '' ? "<div class=\"stamp\">{$stampText}</div>" : '';
 
         $rawItems = collect($order->raw['line_items'] ?? [])->keyBy('id');
         $productImages = WooProduct::whereIn(
@@ -368,7 +364,7 @@ HTML;
   <table class="layout" style="margin-top:28px;">
     <tr>
       <td style="width:56%;text-align:center;vertical-align:middle;padding-top:22px;">
-        {$stampHtml}
+        <div class="stamp">{$stampText}</div>
       </td>
       <td style="width:44%;">
         <table class="totals">
