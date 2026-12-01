@@ -34,6 +34,14 @@ class InteraktService
 
     public function sendAdminNewOrder(WooOrder $order): bool
     {
+        if (! $this->isConfigured()) {
+            Log::warning('WA[1x] admin notification skipped: INTERAKT_ENABLED is false or INTERAKT_API_KEY is empty', [
+                'order_id' => $order->id,
+            ]);
+
+            return false;
+        }
+
         $rawPhones = (string) config('services.interakt.admin_phone', '');
         $phones = array_values(array_filter(array_map('trim', explode(',', $rawPhones))));
         if ($phones === []) {
@@ -214,6 +222,15 @@ class InteraktService
         ?string $documentUrl = null,
         ?string $fileName = null
     ): bool {
+        $ctx = [
+            'order_id' => $order->id,
+            'order_number' => $order->number,
+            'status' => $order->status,
+            'template' => $templateName,
+            'country_code' => $countryCode,
+            'phone_number' => $phoneNumber,
+        ];
+
         $baseUrl = rtrim((string) config('services.interakt.base_url', 'https://api.interakt.ai/v1/public'), '/');
         $apiKey = (string) config('services.interakt.api_key');
 
