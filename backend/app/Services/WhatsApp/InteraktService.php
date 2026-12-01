@@ -32,6 +32,56 @@ class InteraktService
         ], $this->customerInvoiceUrl($order), "Invoice-{$order->number}.pdf");
     }
 
+    public function sendAdminNewOrder(WooOrder $order): bool
+    {
+        $rawPhones = (string) config('services.interakt.admin_phone', '');
+        $phones = array_values(array_filter(array_map('trim', explode(',', $rawPhones))));
+        if ($phones === []) {
+            Log::debug('Interakt admin notification skipped: INTERAKT_ADMIN_PHONE is not set', [
+                'order_id' => $order->id,
+            ]);
+
+            return false;
+        }
+
+        $template = (string) config('services.interakt.templates.admin_new_order', 'lilium_loft_admin_new_order');
+        $orderDate = ($order->woo_created_at ?? $order->created_at ?? now())->format('d-m-Y');
+        $total = $this->formatTotal($order);
+        $productName = $this->productNames($order);
+        $customerName = $order->billing_name ?: 'Customer';
+        $customerPhone = $order->billing_phone
+            ?: ($order->raw['shipping']['phone'] ?? null)
+            ?: ($order->raw['billing']['phone'] ?? null)
+            ?: 'N/A';
+
+        $bodyValues = [
+            "#{$order->number}",
+            $orderDate,
+            $total,
+            $productName,
+            $customerName,
+            (string) $customerPhone,
+        ];
+
+        $anySent = false;
+        foreach ($phones as $adminPhone) {
+            $parsed = $this->parsePhone($adminPhone);
+            if ($parsed && $this->sendTemplateToPhone(
+                $order,
+                $parsed[0],
+                $parsed[1],
+                $template,
+                $bodyValues,
+                $this->customerInvoiceUrl($order),
+                "Invoice-{$order->number}.pdf"
+            )) {
+                $anySent = true;
+            }
+        }
+
+        return $anySent;
+    }
+
     public function sendOrderProcessing(WooOrder $order): bool
     {
         $template = (string) config('services.interakt.templates.order_processing', 'lilium_order_processing');
@@ -143,7 +193,27 @@ class InteraktService
         }
         Log::info('WA[2] phone parsed', $ctx + ['country_code' => $phone[0], 'phone_number' => $phone[1]]);
 
-        [$countryCode, $phoneNumber] = $phone;
+        return $this->sendTemplateToPhone(
+            $order,
+            $phone[0],
+            $phone[1],
+            $templateName,
+            $bodyValues,
+            $documentUrl,
+            $fileName
+        );
+    }
+
+    /** @param list<string> $bodyValues */
+    private function sendTemplateToPhone(
+        WooOrder $order,
+        string $countryCode,
+        string $phoneNumber,
+        string $templateName,
+        array $bodyValues,
+        ?string $documentUrl = null,
+        ?string $fileName = null
+    ): bool {
         $baseUrl = rtrim((string) config('services.interakt.base_url', 'https://api.interakt.ai/v1/public'), '/');
         $apiKey = (string) config('services.interakt.api_key');
 
@@ -258,6 +328,12 @@ class InteraktService
             ?: ($order->raw['shipping']['phone'] ?? null)
             ?: ($order->raw['billing']['phone'] ?? null);
 
+        return $this->parsePhone($raw);
+    }
+
+    /** @return array{0: string, 1: string}|null */
+    private function parsePhone(?string $raw): ?array
+    {
         if (! $raw) {
             return null;
         }

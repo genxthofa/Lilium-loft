@@ -84,6 +84,9 @@ class ProcessWooWebhook implements ShouldQueue
                 if (Cache::add("interakt_placed_{$stored->woo_id}", true, now()->addDays(7))) {
                     $interakt->sendOrderCreated($stored);
                 }
+                if (Cache::add("interakt_admin_new_{$stored->woo_id}", true, now()->addDays(7))) {
+                    $interakt->sendAdminNewOrder($stored);
+                }
             } elseif ($previousStatus !== $stored->status) {
                 match ($stored->status) {
                     'processing' => Cache::add("interakt_placed_{$stored->woo_id}", true, now()->addDays(7))

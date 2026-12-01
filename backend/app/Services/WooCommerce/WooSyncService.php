@@ -228,10 +228,13 @@ class WooSyncService
                 ]);
             }
 
-            if (! $existing && $resolvedStatus === 'processing' && $order->woo_created_at && $order->woo_created_at->greaterThan(now()->subDay())) {
-                $cacheKey = "interakt_placed_{$order->woo_id}";
-                if (Cache::add($cacheKey, true, now()->addDays(7))) {
-                    DB::afterCommit(fn () => app(InteraktService::class)->sendOrderCreated($order->fresh('items')));
+            if (! $existing && $order->woo_created_at && $order->woo_created_at->greaterThan(now()->subDay())) {
+                $freshOrder = $order->fresh('items');
+                if ($resolvedStatus === 'processing' && Cache::add("interakt_placed_{$order->woo_id}", true, now()->addDays(7))) {
+                    DB::afterCommit(fn () => app(InteraktService::class)->sendOrderCreated($freshOrder));
+                }
+                if (Cache::add("interakt_admin_new_{$order->woo_id}", true, now()->addDays(7))) {
+                    DB::afterCommit(fn () => app(InteraktService::class)->sendAdminNewOrder($freshOrder));
                 }
             }
 
