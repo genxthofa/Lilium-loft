@@ -18,6 +18,7 @@ import {
   Calendar,
   Truck,
   MessageCircle,
+  Edit,
 } from 'lucide-react';
 import { Order } from '@/types';
 import { formatCurrency, formatDateTime } from '@/utils/formatters';
@@ -312,10 +313,10 @@ export function OrderDetailModal({
                 onOpenChange(false);
                 navigate(`/orders/${order.id}`);
               }}
-              className="gap-1 text-xs bg-red-600 hover:bg-red-700 text-white"
+              className="gap-1.5 text-xs bg-red-600 hover:bg-red-700 text-white"
             >
-              <span>Full Details</span>
-              <ExternalLink className="h-3.5 w-3.5" />
+              <Edit className="h-3.5 w-3.5" />
+              <span>Edit</span>
             </Button>
           </div>
         </div>
