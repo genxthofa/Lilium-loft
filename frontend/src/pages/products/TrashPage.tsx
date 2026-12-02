@@ -107,9 +107,6 @@ export function TrashPage() {
           </Button>
           <div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Trash</h1>
-            <p className="text-sm text-slate-500 mt-0.5">
-              Products moved to the WooCommerce trash. Restoring one puts it back as it was.
-            </p>
           </div>
         </div>
         <Button variant="outline" size="sm" onClick={refresh} disabled={refreshing} className="gap-1.5 bg-white w-full sm:w-auto">

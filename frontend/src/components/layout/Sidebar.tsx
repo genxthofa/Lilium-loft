@@ -4,7 +4,6 @@ import {
   LayoutDashboard,
   Package,
   ShoppingCart,
-  Users,
   Boxes,
   TicketPercent,
   BarChart3,
@@ -111,11 +110,6 @@ export function Sidebar() {
       icon: Receipt,
     },
     {
-      title: 'Customers',
-      href: '/customers',
-      icon: Users,
-    },
-    {
       title: 'Inventory',
       href: '/inventory',
       icon: Boxes,
@@ -131,8 +125,8 @@ export function Sidebar() {
     //   icon: Truck,
     // },
     {
-      title: 'Payments',
-      href: '/payments',
+      title: 'Transactions',
+      href: '/transactions',
       icon: CreditCard,
     },
     {

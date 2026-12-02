@@ -223,11 +223,6 @@ export function ProductFormPage() {
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
               {isEditing ? `Edit: ${existingProduct?.name}` : 'Create New Product'}
             </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {isEditing
-                ? 'Update specifications, pricing, stock, or variations'
-                : 'Configure a new product item in your WooCommerce catalog'}
-            </p>
           </div>
         </div>
 

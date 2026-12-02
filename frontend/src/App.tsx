@@ -72,7 +72,8 @@ export function App() {
               {/* 8. Shipping */}
               <Route path="shipping" element={<ShippingPage />} />
 
-              {/* 9. Payments */}
+              {/* 9. Transactions */}
+              <Route path="transactions" element={<PaymentsPage />} />
               <Route path="payments" element={<PaymentsPage />} />
 
               {/* 10. Settings */}

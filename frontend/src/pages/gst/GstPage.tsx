@@ -244,9 +244,6 @@ export function GstPage() {
             </span>
             <span>GST Invoices</span>
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Select orders using checkboxes to generate bulk GST invoices, or view and download generated invoices.
-          </p>
         </div>
       </div>
 
@@ -269,7 +266,6 @@ export function GstPage() {
                       {beforeOrders.length}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-500">Pending GST invoice generation</p>
                 </div>
               </div>
 
@@ -285,7 +281,11 @@ export function GstPage() {
                   <FileText className="h-4 w-4" />
                 )}
                 <span>
-                  Bulk Generate{selectedBeforeIds.length > 0 ? ` (${selectedBeforeIds.length})` : ''}
+                  {selectedBeforeIds.length === 1
+                    ? 'Generate (1)'
+                    : selectedBeforeIds.length > 1
+                      ? `Bulk Generate (${selectedBeforeIds.length})`
+                      : 'Bulk Generate'}
                 </span>
               </Button>
             </div>
@@ -418,7 +418,6 @@ export function GstPage() {
                       {afterOrders.length}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-500">Generated GST tax invoices</p>
                 </div>
               </div>
 

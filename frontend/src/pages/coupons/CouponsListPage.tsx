@@ -190,9 +190,6 @@ export function CouponsListPage() {
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             Coupons & Discounts
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Configure promotional promo codes, cart discounts, and usage limits.
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
           <Button

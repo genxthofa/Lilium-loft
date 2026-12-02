@@ -183,9 +183,6 @@ export function InventoryPage() {
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             Inventory & Stock Control
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Stock levels as WooCommerce reports them, with quick stock adjustments.
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
           <Button

@@ -250,9 +250,6 @@ export function OrdersListPage() {
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             Orders
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Monitor, inspect, fulfill and process customer purchases and refunds.
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
           {/* Moved to GST page (/gst)

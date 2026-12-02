@@ -154,10 +154,6 @@ export function ReportsPage() {
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             Analytics & Reports
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Sales, top categories and products, and your best customers. Only processing and completed
-            orders count; failed, cancelled, pending and on-hold orders do not.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">

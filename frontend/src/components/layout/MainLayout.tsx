@@ -4,7 +4,6 @@ import { Sidebar } from './Sidebar';
 import { TopHeader } from './TopHeader';
 import { MobileNav } from './MobileNav';
 import { SearchModal } from './SearchModal';
-import { Breadcrumbs } from './Breadcrumbs';
 import { LoadingScreen } from '@/components/ui/LoadingScreen';
 import { useLiveUpdates } from '@/hooks/useLiveUpdates';
 import { useBackendSyncStore, useUIStore } from '@/store';
@@ -38,7 +37,6 @@ export function MainLayout() {
         {/* Scrollable Content Body */}
         <main className="flex-1 overflow-y-auto overflow-x-hidden">
           <div className="px-3 sm:px-6 lg:px-8 py-4 sm:py-6 w-full max-w-[1680px]">
-            <Breadcrumbs />
             <Outlet key={currency} />
           </div>
         </main>

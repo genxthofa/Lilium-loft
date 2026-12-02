@@ -4,7 +4,6 @@ import {
   LayoutDashboard,
   Package,
   ShoppingCart,
-  Users,
   Boxes,
   TicketPercent,
   BarChart3,
@@ -64,11 +63,10 @@ export function MobileNav() {
       badge: recentOrdersCount > 0 ? recentOrdersCount : undefined,
     },
     { title: 'GST', href: '/gst', icon: Receipt },
-    { title: 'Customers', href: '/customers', icon: Users },
     { title: 'Inventory', href: '/inventory', icon: Boxes },
     { title: 'Reports', href: '/reports', icon: BarChart3 },
     // { title: 'Shipping', href: '/shipping', icon: Truck },
-    { title: 'Payments', href: '/payments', icon: CreditCard },
+    { title: 'Transactions', href: '/transactions', icon: CreditCard },
     { title: 'Settings', href: '/settings', icon: Settings },
   ];
 

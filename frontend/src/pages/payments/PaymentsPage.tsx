@@ -1,21 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  CreditCard,
-  Settings,
-  ShieldCheck,
-  CheckCircle2,
-  AlertTriangle,
-  RotateCcw,
-  ArrowUpRight,
-  ExternalLink,
-  AlertCircle,
-} from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import React, { useMemo, useState } from 'react';
+import { ExternalLink, Search, X } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import {
   Table,
   TableBody,
@@ -32,16 +20,25 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { usePaymentStore, useOrderStore } from '@/store';
-import { Order, PaymentGateway, Transaction } from '@/types';
+import { useOrderStore } from '@/store';
+import { Order, Transaction } from '@/types';
 import { OrderDetailModal } from '@/components/orders/OrderDetailModal';
+import { Pagination } from '@/components/ui/pagination';
 import { formatCurrency, formatDateTime } from '@/utils/formatters';
-import { getErrorMessage } from '@/utils/errors';
-import { toast } from 'sonner';
+
+const PAGE_SIZE = 15;
+
+type StatusFilter = 'all' | 'completed' | 'pending' | 'failed' | 'refunded';
+
+const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'completed', label: 'Paid' },
+  { value: 'pending', label: 'Unpaid' },
+  { value: 'failed', label: 'Failed' },
+  { value: 'refunded', label: 'Refunded' },
+];
 
 export function PaymentsPage() {
-  const { gateways, isLoading, fetchGateways, toggleGateway, updateGateway } = usePaymentStore();
   const orders = useOrderStore((s) => s.orders);
 
   // The ledger is built from the real orders the store reported.
@@ -71,62 +68,48 @@ export function PaymentsPage() {
     [orders]
   );
 
-  const [activeTab, setActiveTab] = useState('gateways');
-  const [configModalGateway, setConfigModalGateway] = useState<PaymentGateway | null>(null);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
   const [viewOrder, setViewOrder] = useState<Order | null>(null);
-  const [saving, setSaving] = useState(false);
 
-  // Modal form state
-  const [formTitle, setFormTitle] = useState('');
-  const [formDesc, setFormDesc] = useState('');
-  const [formInstructions, setFormInstructions] = useState('');
-  const [titleError, setTitleError] = useState('');
-
-  useEffect(() => {
-    fetchGateways();
-  }, [fetchGateways]);
-
-  const openConfigModal = (g: PaymentGateway) => {
-    setConfigModalGateway(g);
-    setFormTitle(g.title);
-    setFormDesc(g.description);
-    setFormInstructions(g.instructions || '');
-    setTitleError('');
-  };
-
-  const handleSaveConfig = async () => {
-    if (!configModalGateway) return;
-    if (!formTitle.trim()) {
-      setTitleError('Display title is required.');
-      return;
+  const statusCounts = useMemo(() => {
+    const counts: Record<StatusFilter, number> = {
+      all: transactions.length,
+      completed: 0,
+      pending: 0,
+      failed: 0,
+      refunded: 0,
+    };
+    for (const tx of transactions) {
+      if (tx.status in counts) {
+        counts[tx.status as Exclude<StatusFilter, 'all'>] += 1;
+      }
     }
-    setTitleError('');
-    setSaving(true);
-    try {
-      await updateGateway(configModalGateway.id, {
-        title: formTitle,
-        description: formDesc,
-        // Only gateways that have an instructions field can change it.
-        instructions: configModalGateway.instructions === undefined ? undefined : formInstructions,
-      });
-      toast.success(`Gateway "${formTitle}" updated.`);
-      setConfigModalGateway(null);
-    } catch (err) {
-      toast.error(getErrorMessage(err));
-    } finally {
-      setSaving(false);
-    }
-  };
+    return counts;
+  }, [transactions]);
 
-  const handleToggleGateway = async (gateway: PaymentGateway, checked: boolean) => {
-    try {
-      await toggleGateway(gateway.id, checked);
-      toast.success(`${gateway.title} is now ${checked ? 'active' : 'inactive'}.`);
-    } catch (err) {
-      toast.error(getErrorMessage(err));
-    }
-  };
+  const filteredTransactions = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return transactions.filter((tx) => {
+      if (statusFilter !== 'all' && tx.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        tx.orderNumber.toLowerCase().includes(q) ||
+        tx.customerName.toLowerCase().includes(q) ||
+        (tx.transactionReference || '').toLowerCase().includes(q) ||
+        (tx.paymentMethod || '').toLowerCase().includes(q)
+      );
+    });
+  }, [transactions, statusFilter, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredTransactions.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedTransactions = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredTransactions.slice(start, start + PAGE_SIZE);
+  }, [filteredTransactions, safePage]);
 
   const getStatusBadge = (status: Transaction['status']) => {
     switch (status) {
@@ -149,299 +132,178 @@ export function PaymentsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-            Payment Gateways & Ledger
+            Transactions
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Payment methods from your WooCommerce store, and the payment status of your orders.
-          </p>
         </div>
-
-
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="bg-slate-100 p-1">
-          <TabsTrigger value="gateways" className="text-xs">
-            Payment Methods
-          </TabsTrigger>
-          <TabsTrigger value="transactions" className="text-xs">
-            Transaction Ledger ({transactions.length})
-          </TabsTrigger>
-        </TabsList>
+      {/* Transactions Card */}
+      <Card>
+        <CardHeader className="pb-3 border-b border-slate-100 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <CardTitle className="text-base font-semibold">
+              Transactions ({filteredTransactions.length})
+            </CardTitle>
 
-        {/* Gateways Tab */}
-        <TabsContent value="gateways" className="space-y-4 mt-0">
-          <Card>
-            <CardHeader className="pb-3 border-b border-slate-100">
-              <CardTitle className="text-base font-semibold">
-                Available Payment Gateways
-              </CardTitle>
-              <CardDescription className="text-xs">
-                Toggle options presented to buyers during the checkout flow
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="divide-y divide-slate-100">
-                {gateways.length === 0 && (
-                  <div className="p-8 text-center text-xs text-slate-400">
-                    {isLoading ? 'Loading payment methods...' : 'No payment methods found.'}
-                  </div>
-                )}
-                {gateways.map((gateway) => (
+            <div className="relative w-full sm:w-72">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <Input
+                placeholder="Search order #, customer, ref..."
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="pl-9 pr-8 h-9 text-xs sm:text-sm bg-white"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setCurrentPage(1);
+                  }}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Status Filter Pills */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {STATUS_FILTERS.map((filter) => {
+              const active = statusFilter === filter.value;
+              return (
+                <button
+                  key={filter.value}
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter(filter.value);
+                    setCurrentPage(1);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border ${
+                    active
+                      ? 'bg-red-600 text-white border-red-600 shadow-xs'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900'
+                  }`}
+                >
+                  {filter.label} ({statusCounts[filter.value]})
+                </button>
+              );
+            })}
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          {filteredTransactions.length === 0 ? (
+            <div className="text-center text-xs text-slate-400 py-8">
+              {transactions.length === 0
+                ? 'No transactions yet.'
+                : 'No transactions match the selected filter.'}
+            </div>
+          ) : (
+            <>
+              {/* Mobile & Tablet Card View (< lg) */}
+              <div className="lg:hidden p-3 sm:p-4 space-y-3 bg-slate-50/40">
+                {paginatedTransactions.map((tx) => (
                   <div
-                    key={gateway.id}
-                    className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    key={tx.id}
+                    onClick={() => setSelectedTx(tx)}
+                    className="p-3.5 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm hover:border-slate-300 transition-all space-y-2 cursor-pointer"
                   >
-                    <div className="flex items-start gap-3.5">
-                      <div className="h-10 w-10 rounded-lg bg-red-50 text-red-600 flex items-center justify-center shrink-0 mt-0.5">
-                        <CreditCard className="h-5 w-5" />
-                      </div>
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold font-mono text-xs text-slate-900">
+                        {tx.orderNumber}
+                      </span>
+                      {getStatusBadge(tx.status)}
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs">
                       <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-semibold text-slate-900 text-sm">
-                            {gateway.title}
-                          </h3>
-                          {gateway.testMode && (
-                            <Badge variant="warning" className="text-[10px]">
-                              Sandbox / Test
-                            </Badge>
-                          )}
-                          {gateway.enabled ? (
-                            <Badge variant="success" className="text-[10px]">
-                              Enabled
-                            </Badge>
-                          ) : (
-                            <Badge variant="outline" className="text-[10px]">
-                              Disabled
-                            </Badge>
-                          )}
-                        </div>
-                        <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-                          {gateway.description}
-                        </p>
+                        <span className="font-medium text-slate-800 block">
+                          {tx.customerName}
+                        </span>
+                        <span className="text-[11px] text-slate-400 font-mono">
+                          Ref: {tx.transactionReference || '—'}
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <span className="font-bold text-slate-900 text-sm block">
+                          {formatCurrency(tx.amount, tx.currency)}
+                        </span>
+                        <span className="text-[11px] text-slate-500">
+                          {tx.paymentMethod}
+                        </span>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between sm:justify-end gap-4 sm:shrink-0 w-full sm:w-auto">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs text-slate-500 font-medium">
-                          {gateway.enabled ? 'On' : 'Off'}
-                        </span>
-                        <Switch
-                          checked={gateway.enabled}
-                          onCheckedChange={(checked) => handleToggleGateway(gateway, checked)}
-                        />
-                      </div>
-
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => openConfigModal(gateway)}
-                        className="gap-1.5 text-xs bg-white text-slate-700"
-                      >
-                        <Settings className="h-3.5 w-3.5" />
-                        <span>Manage</span>
-                      </Button>
+                    <div className="pt-1.5 border-t border-slate-100 text-[11px] text-slate-400">
+                      {formatDateTime(tx.date)}
                     </div>
                   </div>
                 ))}
               </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
 
-        {/* Transaction Ledger Tab */}
-        <TabsContent value="transactions" className="space-y-4 mt-0">
-          <Card>
-            <CardHeader className="pb-3 border-b border-slate-100">
-              <CardTitle className="text-base font-semibold">
-                Payment Transaction Records
-              </CardTitle>
-              <CardDescription className="text-xs">
-                Gateway capture logs, settlements, and authorizations
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-0">
-              {transactions.length === 0 ? (
-                <div className="text-center text-xs text-slate-400 py-8">
-                  No transactions yet.
-                </div>
-              ) : (
-                <>
-                  {/* Mobile & Tablet Card View (< lg) */}
-                  <div className="lg:hidden p-3 sm:p-4 space-y-3 bg-slate-50/40">
-                    {transactions.map((tx) => (
-                      <div
+              {/* Desktop Table View (lg and above) */}
+              <div className="hidden lg:block overflow-x-auto w-full">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Reference ID</TableHead>
+                      <TableHead>Order</TableHead>
+                      <TableHead>Customer</TableHead>
+                      <TableHead>Gateway</TableHead>
+                      <TableHead>Order Date</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Amount</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {paginatedTransactions.map((tx) => (
+                      <TableRow
                         key={tx.id}
                         onClick={() => setSelectedTx(tx)}
-                        className="p-3.5 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm hover:border-slate-300 transition-all space-y-2 cursor-pointer"
+                        className="cursor-pointer hover:bg-slate-50/80 transition-colors"
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold font-mono text-xs text-slate-900">
-                            {tx.orderNumber}
-                          </span>
-                          {getStatusBadge(tx.status)}
-                        </div>
-
-                        <div className="flex items-center justify-between text-xs">
-                          <div>
-                            <span className="font-medium text-slate-800 block">
-                              {tx.customerName}
-                            </span>
-                            <span className="text-[11px] text-slate-400 font-mono">
-                              Ref: {tx.transactionReference || '—'}
-                            </span>
-                          </div>
-                          <div className="text-right">
-                            <span className="font-bold text-slate-900 text-sm block">
-                              {formatCurrency(tx.amount, tx.currency)}
-                            </span>
-                            <span className="text-[11px] text-slate-500">
-                              {tx.paymentMethod}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="pt-1.5 border-t border-slate-100 text-[11px] text-slate-400">
+                        <TableCell className="font-mono text-xs text-slate-700 whitespace-nowrap">
+                          {tx.transactionReference || '—'}
+                        </TableCell>
+                        <TableCell className="font-bold font-mono text-xs text-slate-900 whitespace-nowrap">
+                          {tx.orderNumber}
+                        </TableCell>
+                        <TableCell className="text-xs font-medium text-slate-800 whitespace-nowrap">
+                          {tx.customerName}
+                        </TableCell>
+                        <TableCell className="text-xs text-slate-600 whitespace-nowrap">
+                          {tx.paymentMethod}
+                        </TableCell>
+                        <TableCell className="text-xs text-slate-500 whitespace-nowrap">
                           {formatDateTime(tx.date)}
-                        </div>
-                      </div>
+                        </TableCell>
+                        <TableCell>{getStatusBadge(tx.status)}</TableCell>
+                        <TableCell className="text-right font-bold text-slate-900 whitespace-nowrap">
+                          {formatCurrency(tx.amount, tx.currency)}
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </div>
-
-                  {/* Desktop Table View (lg and above) */}
-                  <div className="hidden lg:block overflow-x-auto w-full">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Reference ID</TableHead>
-                          <TableHead>Order</TableHead>
-                          <TableHead>Customer</TableHead>
-                          <TableHead>Gateway</TableHead>
-                          <TableHead>Order Date</TableHead>
-                          <TableHead>Status</TableHead>
-                          <TableHead className="text-right">Amount</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {transactions.map((tx) => (
-                          <TableRow
-                            key={tx.id}
-                            onClick={() => setSelectedTx(tx)}
-                            className="cursor-pointer hover:bg-slate-50/80 transition-colors"
-                          >
-                            <TableCell className="font-mono text-xs text-slate-700 whitespace-nowrap">
-                              {tx.transactionReference || '—'}
-                            </TableCell>
-                            <TableCell className="font-bold font-mono text-xs text-slate-900 whitespace-nowrap">
-                              {tx.orderNumber}
-                            </TableCell>
-                            <TableCell className="text-xs font-medium text-slate-800 whitespace-nowrap">
-                              {tx.customerName}
-                            </TableCell>
-                            <TableCell className="text-xs text-slate-600 whitespace-nowrap">
-                              {tx.paymentMethod}
-                            </TableCell>
-                            <TableCell className="text-xs text-slate-500 whitespace-nowrap">
-                              {formatDateTime(tx.date)}
-                            </TableCell>
-                            <TableCell>{getStatusBadge(tx.status)}</TableCell>
-                            <TableCell className="text-right font-bold text-slate-900 whitespace-nowrap">
-                              {formatCurrency(tx.amount, tx.currency)}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
-
-      {/* Configuration Modal */}
-      {configModalGateway && (
-        <Dialog
-          open={!!configModalGateway}
-          onOpenChange={(open) => !open && setConfigModalGateway(null)}
-        >
-          <DialogContent className="sm:max-w-[480px]">
-            <DialogHeader>
-              <DialogTitle className="text-base font-semibold">
-                Configure {configModalGateway.title}
-              </DialogTitle>
-              <DialogDescription className="text-xs">
-                Settings and customer-facing instructions for this payment method.
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="space-y-4 py-2 text-xs">
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700">Display Title <span className="text-red-500">*</span></label>
-                <Input
-                  value={formTitle}
-                  onChange={(e) => {
-                    setFormTitle(e.target.value);
-                    if (titleError) setTitleError('');
-                  }}
-                  className={titleError ? 'border-red-500 focus-visible:ring-red-500' : ''}
-                />
-                {titleError && (
-                  <p className="text-[11px] text-red-600 font-medium mt-1 flex items-center gap-1">
-                    <AlertCircle className="h-3 w-3 shrink-0" />
-                    <span>{titleError}</span>
-                  </p>
-                )}
+                  </TableBody>
+                </Table>
               </div>
 
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700">Description at Checkout</label>
-                <Textarea
-                  value={formDesc}
-                  rows={2}
-                  onChange={(e) => setFormDesc(e.target.value)}
+              <div className="border-t border-slate-100">
+                <Pagination
+                  currentPage={safePage}
+                  totalPages={totalPages}
+                  totalItems={filteredTransactions.length}
+                  pageSize={PAGE_SIZE}
+                  onPageChange={setCurrentPage}
                 />
               </div>
-
-              {configModalGateway.instructions !== undefined && (
-                <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Payment Instructions / Details</label>
-                  <Textarea
-                    value={formInstructions}
-                    rows={3}
-                    placeholder="Instructions sent to customer on invoice/email..."
-                    onChange={(e) => setFormInstructions(e.target.value)}
-                  />
-                </div>
-              )}
-
-              <p className="text-[11px] text-slate-400 pt-1 border-t border-slate-100">
-                API keys, secrets and sandbox mode are managed in WooCommerce itself and cannot be changed here.
-              </p>
-            </div>
-
-            <DialogFooter>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setConfigModalGateway(null)}
-              >
-                Cancel
-              </Button>
-              <Button
-                size="sm"
-                onClick={handleSaveConfig}
-                disabled={saving}
-                className="bg-red-600 hover:bg-red-700 text-white"
-              >
-                Save Configuration
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
+            </>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Transaction View Modal */}
       {selectedTx && (

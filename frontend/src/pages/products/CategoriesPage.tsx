@@ -182,9 +182,6 @@ export function CategoriesPage() {
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             Product Categories
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Organize your WooCommerce merchandise hierarchy and department taxonomies.
-          </p>
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">

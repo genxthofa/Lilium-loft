@@ -145,9 +145,6 @@ export function DashboardPage() {
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             Store Overview
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Sales, orders and stock from your WooCommerce store.
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <Select

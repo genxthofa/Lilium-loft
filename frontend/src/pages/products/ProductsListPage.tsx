@@ -186,9 +186,6 @@ export function ProductsListPage() {
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             Products
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Manage your store inventory, pricing and catalog.
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
           <Button
