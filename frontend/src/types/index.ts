@@ -166,6 +166,7 @@ export interface Order {
   courierName?: string;
   trackingNumber?: string;
   dispatchedAt?: string;
+  gstInvoiceGeneratedAt?: string;
   customerNote?: string;
   notes: OrderNote[];
   refunds: OrderRefund[];

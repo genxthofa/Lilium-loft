@@ -39,7 +39,7 @@ export function ConfirmDialog({
         <DialogHeader className="flex flex-row items-center gap-3 space-y-0 text-left">
           <div
             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
-              variant === 'destructive' ? 'bg-red-100 text-red-600' : 'bg-slate-100 text-slate-700'
+              variant === 'destructive' ? 'bg-red-100 text-red-600' : 'bg-primary/10 text-primary'
             }`}
           >
             <AlertTriangle className="h-5 w-5" />

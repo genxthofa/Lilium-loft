@@ -75,7 +75,7 @@ export function GstPage() {
     const before: Order[] = [];
     const after: Order[] = [];
     for (const o of orders) {
-      if (generatedSet.has(String(o.id))) {
+      if (Boolean(o.gstInvoiceGeneratedAt) || generatedSet.has(String(o.id))) {
         after.push(o);
       } else {
         before.push(o);
@@ -434,7 +434,11 @@ export function GstPage() {
                   <Download className="h-4 w-4" />
                 )}
                 <span>
-                  Bulk Download{selectedAfterIds.length > 0 ? ` (${selectedAfterIds.length})` : ''}
+                  {selectedAfterIds.length === 1
+                    ? 'Download (1)'
+                    : selectedAfterIds.length > 1
+                      ? `Bulk Download (${selectedAfterIds.length})`
+                      : 'Bulk Download'}
                 </span>
               </Button>
             </div>

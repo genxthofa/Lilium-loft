@@ -78,7 +78,7 @@ export function ProfileDropdown() {
 
           <DropdownMenuItem
             onClick={() => setShowLogoutConfirm(true)}
-            className="gap-2 text-red-600 focus:bg-red-50 focus:text-red-700 cursor-pointer"
+            className="gap-2 text-primary focus:bg-accent focus:text-primary cursor-pointer"
           >
             <LogOut className="h-4 w-4" />
             <span>Log out</span>
@@ -93,7 +93,7 @@ export function ProfileDropdown() {
         description="Are you sure you want to log out of the Lilium & Loft admin portal? You will need to sign in again to access the dashboard."
         confirmLabel="Yes, Log Out"
         cancelLabel="Cancel"
-        variant="destructive"
+        variant="default"
         isLoading={loggingOut}
         onConfirm={handleLogoutConfirm}
       />

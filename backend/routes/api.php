@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\CouponController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\CustomerInvoiceController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\GstInvoiceController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentGatewayController;
@@ -89,6 +90,7 @@ Route::prefix('v1')->group(function () {
 
     // Flipping the write switches themselves: needs can_write (checked in the controller), not a write switch.
     Route::put('write-settings/{key}', [WriteSettingController::class, 'update'])->middleware(['auth:api', 'throttle:30,1,api-write-settings']);
+    Route::post('gst/generate', [GstInvoiceController::class, 'markGenerated'])->middleware(['auth:api', 'throttle:60,1,api-write']);
 
     // Write routes: each one names the capability switch it needs.
     Route::middleware(['auth:api', 'throttle:30,1,api-write'])->group(function () {

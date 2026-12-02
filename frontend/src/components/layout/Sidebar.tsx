@@ -350,9 +350,9 @@ export function Sidebar() {
 
             <DropdownMenuItem
               onClick={() => setShowLogoutConfirm(true)}
-              className="gap-2.5 text-xs font-semibold text-red-600 focus:bg-red-50 focus:text-red-700 hover:bg-red-50 hover:text-red-700 cursor-pointer py-2 rounded-md"
+              className="gap-2.5 text-xs font-semibold text-primary focus:bg-accent focus:text-primary hover:bg-accent hover:text-primary cursor-pointer py-2 rounded-md"
             >
-              <LogOut className="h-3.5 w-3.5 text-red-600" />
+              <LogOut className="h-3.5 w-3.5 text-primary" />
               <span>Log out</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -367,7 +367,7 @@ export function Sidebar() {
         description="Are you sure you want to log out of the Lilium & Loft admin portal? You will need to sign in again to access the dashboard."
         confirmLabel="Yes, Log Out"
         cancelLabel="Cancel"
-        variant="destructive"
+        variant="default"
         isLoading={loggingOut}
         onConfirm={handleLogoutConfirm}
       />

@@ -31,6 +31,7 @@ import {
   settingsApi,
   notificationsApi,
   syncApi,
+  gstApi,
   writeSettingsApi,
   BackendWriteSettings,
   StoreImportResult,
@@ -784,14 +785,30 @@ export const useUIStore = create<UIStore>((set, get) => ({
   setIsManualSyncing: (val) => set({ isManualSyncing: val }),
   generateInvoice: (orderId) => {
     const key = String(orderId);
+    const nowIso = new Date().toISOString();
+    useOrderStore.setState((s) => ({
+      orders: s.orders.map((o) =>
+        String(o.id) === key && !o.gstInvoiceGeneratedAt ? { ...o, gstInvoiceGeneratedAt: nowIso } : o
+      ),
+    }));
     const current = get().generatedInvoiceIds;
     if (!current.includes(key)) {
       const next = [...current, key];
       saveGeneratedInvoices(next);
       set({ generatedInvoiceIds: next });
     }
+    void gstApi.markGenerated([orderId]).catch((err) => {
+      console.warn('Failed to persist GST invoice generation:', err);
+    });
   },
   generateBulkInvoices: (orderIds) => {
+    const idSet = new Set(orderIds.map(String));
+    const nowIso = new Date().toISOString();
+    useOrderStore.setState((s) => ({
+      orders: s.orders.map((o) =>
+        idSet.has(String(o.id)) && !o.gstInvoiceGeneratedAt ? { ...o, gstInvoiceGeneratedAt: nowIso } : o
+      ),
+    }));
     const current = new Set(get().generatedInvoiceIds);
     let changed = false;
     for (const id of orderIds) {
@@ -805,6 +822,11 @@ export const useUIStore = create<UIStore>((set, get) => ({
       const next = Array.from(current);
       saveGeneratedInvoices(next);
       set({ generatedInvoiceIds: next });
+    }
+    if (orderIds.length > 0) {
+      void gstApi.markGenerated(orderIds).catch((err) => {
+        console.warn('Failed to persist bulk GST invoice generation:', err);
+      });
     }
   },
   isInvoiceGenerated: (orderId) => get().generatedInvoiceIds.includes(String(orderId)),

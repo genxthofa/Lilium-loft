@@ -116,6 +116,7 @@ export interface BackendOrder {
   courier_name?: string | null;
   tracking_number?: string | null;
   dispatched_at?: string | null;
+  gst_invoice_generated_at?: string | null;
   items?: BackendOrderItem[];
   billing?: BackendAddress;
   shipping?: BackendAddress;

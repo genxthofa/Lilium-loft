@@ -4,7 +4,6 @@ import {
   IndianRupee,
   ShoppingCart,
   Package,
-  Users,
   TrendingUp,
   TrendingDown,
   ArrowUpRight,
@@ -24,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useProductStore, useOrderStore, useCustomerStore, useBackendSyncStore } from '@/store';
+import { useProductStore, useOrderStore, useBackendSyncStore } from '@/store';
 import { formatCurrency, formatDate, formatNumber } from '@/utils/formatters';
 import { useStockState } from '@/hooks/useStockState';
 import { useCurrencyLabel } from '@/hooks/useCurrencySymbol';
@@ -55,7 +54,6 @@ export function DashboardPage() {
 
   const products = useProductStore((s) => s.products);
   const orders = useOrderStore((s) => s.orders);
-  const customers = useCustomerStore((s) => s.customers);
   const { summary, revenueHistory, topProducts: backendTopProducts, dashboardDays, refreshDashboard } = useBackendSyncStore();
   const [selectedPeriod, setSelectedPeriod] = useState<string>(String(dashboardDays));
   const [customFrom, setCustomFrom] = useState<string>('');
@@ -208,7 +206,7 @@ export function DashboardPage() {
       </div>
 
       {/* KPI Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">
         {/* Total Revenue */}
         <Card className="hover:border-slate-300/80 transition-colors">
           <CardContent
@@ -314,30 +312,6 @@ export function DashboardPage() {
             </div>
           </CardContent>
         </Card>
-
-        {/* Customers */}
-        <Card className="hover:border-slate-300/80 transition-colors">
-          <CardContent className="p-3 sm:p-4">
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-[10px] sm:text-xs font-medium uppercase tracking-wider text-slate-500 truncate">
-                Customers
-              </span>
-              <div className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg bg-purple-50 text-purple-600">
-                <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              </div>
-            </div>
-            <div className="mt-1.5 sm:mt-2">
-              <div className="flex items-baseline justify-between gap-1">
-                <div className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 truncate">
-                  {summary ? formatNumber(summary.customers) : '—'}
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5 mt-1 sm:mt-1.5 text-[10px] sm:text-[11px] text-slate-500 truncate">
-                <span className="text-slate-400 truncate">registered customers</span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
       {/* Main Sales Chart & Low Stock Alert */}
@@ -439,15 +413,16 @@ export function DashboardPage() {
               </CardDescription>
             </div>
             <Button
+              type="button"
               variant="ghost"
               size="sm"
               onClick={() => navigate('/inventory')}
-              className="text-xs text-red-600 hover:text-red-700 h-8"
+              className="text-xs text-red-600 hover:text-red-700 h-8 shrink-0"
             >
               View all
             </Button>
           </CardHeader>
-          <CardContent className="flex-1 overflow-y-auto divide-y divide-slate-100 p-0 px-6">
+          <CardContent className="max-h-[325px] overflow-y-auto divide-y divide-slate-100 p-0 px-6">
             {lowStockProducts.length === 0 ? (
               <div className="py-8 text-center text-xs text-slate-400">
                 No low-stock or out-of-stock products.
@@ -506,7 +481,7 @@ export function DashboardPage() {
                 Recent Orders
               </CardTitle>
               <CardDescription className="text-xs text-slate-500">
-                Latest customer transactions from checkout
+                Latest orders from checkout
               </CardDescription>
             </div>
             <Button
@@ -535,7 +510,7 @@ export function DashboardPage() {
                     </div>
                     <div>
                       <p className="text-xs font-semibold text-slate-800">
-                        {order.customerName}
+                        Order #{order.orderNumber}
                       </p>
                       <p className="text-[11px] text-slate-400">
                         {formatDate(order.dateCreated)} • {order.items.length}{' '}

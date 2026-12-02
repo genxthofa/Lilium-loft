@@ -27,6 +27,7 @@ function orderFingerprint(o: Order): string {
     o.total,
     o.refundedTotal,
     o.datePaid ?? '',
+    o.gstInvoiceGeneratedAt ?? '',
     o.items.length,
     o.customerName,
   ].join('|');

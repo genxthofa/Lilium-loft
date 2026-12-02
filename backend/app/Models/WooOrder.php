@@ -28,6 +28,7 @@ class WooOrder extends Model
             'woo_paid_at' => 'datetime',
             'woo_completed_at' => 'datetime',
             'dispatched_at' => 'datetime',
+            'gst_invoice_generated_at' => 'datetime',
             'raw' => 'array',
         ];
     }

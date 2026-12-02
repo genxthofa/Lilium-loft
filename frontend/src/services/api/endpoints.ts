@@ -487,3 +487,15 @@ export const reportsApi = {
     return apiClient<BackendCustomerReportRow[]>(`/reports/customers?${rangeQuery(r, { limit: '10' })}`);
   },
 };
+
+// ----------------- GST Invoices -----------------
+export const gstApi = {
+  async markGenerated(
+    orderIds: Array<string | number>
+  ): Promise<{ ok: boolean; order_ids: number[]; generated_at: string }> {
+    return apiClient('/gst/generate', {
+      method: 'POST',
+      body: JSON.stringify({ order_ids: orderIds.map((id) => Number(id)) }),
+    });
+  },
+};
