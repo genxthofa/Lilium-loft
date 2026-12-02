@@ -16,12 +16,10 @@ import {
 } from '@/store';
 import { Order, Product, Customer, ProductCategory, Coupon } from '@/types';
 
-/** Fast local counter polling interval (picks up webhooks / API writes in ~400ms). */
-const POLL_MS = 400;
-/** Background WooCommerce store import interval (guarantees sync even if webhooks are delayed/off). */
-const STORE_SYNC_MS = 5000;
-/** Minimum gap between store imports on tab focus to avoid overlapping bursts. */
-const FOCUS_SYNC_MIN_GAP_MS = 2000;
+/** Local counter polling interval (picks up webhooks / API writes without spamming). */
+const POLL_MS = 15_000;
+/** Minimum gap between counter checks on tab focus/visibility changes. */
+const FOCUS_CHECK_MIN_GAP_MS = 5_000;
 
 function orderFingerprint(o: Order): string {
   return [
@@ -121,13 +119,13 @@ export function useLiveUpdates() {
   useEffect(() => {
     let last: ChangeCounters | null = null;
     let inFlight = false;
-    let storeSyncInFlight = false;
-    let lastStoreSyncAt = 0;
+    let lastCheckAt = 0;
     let stopped = false;
 
     const check = async () => {
       if (stopped || inFlight || document.hidden || !getStoredToken()) return;
       inFlight = true;
+      lastCheckAt = Date.now();
       try {
         const now = await syncApi.changes();
         const previous = last;
@@ -242,51 +240,21 @@ export function useLiveUpdates() {
       }
     };
 
-    const runBackgroundStoreSync = async () => {
-      if (
-        stopped ||
-        storeSyncInFlight ||
-        document.hidden ||
-        !getStoredToken() ||
-        useUIStore.getState().isManualSyncing
-      ) {
-        return;
-      }
-      if (Date.now() - lastStoreSyncAt < FOCUS_SYNC_MIN_GAP_MS) {
-        return;
-      }
-      storeSyncInFlight = true;
-      lastStoreSyncAt = Date.now();
-      try {
-        await syncApi.run();
-        await check();
-      } catch {
-        // Ignore transient sync errors or 409 lock conflicts during background sync.
-      } finally {
-        storeSyncInFlight = false;
-      }
-    };
-
     const pollTimer = window.setInterval(check, POLL_MS);
-    const storeSyncTimer = window.setInterval(runBackgroundStoreSync, STORE_SYNC_MS);
 
     const onVisible = () => {
-      if (!document.hidden) {
+      if (!document.hidden && Date.now() - lastCheckAt >= FOCUS_CHECK_MIN_GAP_MS) {
         check();
-        runBackgroundStoreSync();
       }
     };
 
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', onVisible);
     check();
-    const initialSyncTimer = window.setTimeout(runBackgroundStoreSync, 500);
 
     return () => {
       stopped = true;
       window.clearInterval(pollTimer);
-      window.clearInterval(storeSyncTimer);
-      window.clearTimeout(initialSyncTimer);
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', onVisible);
     };
