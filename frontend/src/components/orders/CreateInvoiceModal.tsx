@@ -262,6 +262,26 @@ function ProductSearchSelect({
   );
 }
 
+const NO_SPINNER_CLASS =
+  '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none';
+
+function sanitizeNonNegativeInt(val: string): string {
+  return val.replace(/[^\d]/g, '');
+}
+
+function sanitizeNonNegativeDecimal(val: string): string {
+  const cleaned = val.replace(/[^0-9.]/g, '');
+  const parts = cleaned.split('.');
+  if (parts.length <= 1) return cleaned;
+  return `${parts[0]}.${parts.slice(1).join('')}`;
+}
+
+function blockNegativeKeys(e: React.KeyboardEvent<HTMLInputElement>) {
+  if (e.key === '-' || e.key === '+' || e.key === 'e' || e.key === 'E') {
+    e.preventDefault();
+  }
+}
+
 export function CreateInvoiceModal({
   open,
   onOpenChange,
@@ -489,7 +509,7 @@ export function CreateInvoiceModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         ref={dialogHostRef}
-        className="w-[95vw] sm:max-w-[780px] max-h-[90vh] flex flex-col p-0 gap-0 overflow-hidden"
+        className="w-[95vw] sm:max-w-[860px] max-h-[90vh] flex flex-col p-0 gap-0 overflow-hidden"
       >
         <DialogHeader className="px-4 sm:px-6 py-4 border-b border-slate-100 shrink-0">
           <DialogTitle className="flex items-center gap-2 text-base font-bold text-slate-900">
@@ -640,7 +660,7 @@ export function CreateInvoiceModal({
                           />
                         </div>
 
-                        <div className="sm:col-span-4 space-y-1">
+                        <div className="sm:col-span-3 space-y-1">
                           <label className="text-[11px] font-medium text-slate-600 block">
                             Item Name <span className="text-red-500">*</span>
                           </label>
@@ -656,16 +676,20 @@ export function CreateInvoiceModal({
                         </div>
 
                         <div className="grid grid-cols-12 sm:contents gap-2">
-                          <div className="col-span-4 sm:col-span-1 space-y-1">
+                          <div className="col-span-4 sm:col-span-2 space-y-1">
                             <label className="text-[11px] font-medium text-slate-600 block">
                               Qty
                             </label>
                             <Input
-                              type="number"
-                              min={1}
+                              type="text"
+                              inputMode="numeric"
                               value={item.quantity}
-                              onChange={(e) => updateItem(idx, { quantity: e.target.value })}
-                              className={`h-9 text-xs bg-white ${
+                              onKeyDown={blockNegativeKeys}
+                              onChange={(e) =>
+                                updateItem(idx, { quantity: sanitizeNonNegativeInt(e.target.value) })
+                              }
+                              placeholder="1"
+                              className={`h-9 text-xs bg-white text-center ${NO_SPINNER_CLASS} ${
                                 rowErr?.quantity ? 'border-red-500 focus-visible:ring-red-500' : ''
                               }`}
                             />
@@ -677,13 +701,17 @@ export function CreateInvoiceModal({
                               Price (₹) <span className="text-red-500">*</span>
                             </label>
                             <Input
-                              type="number"
-                              min={0}
-                              step="0.01"
+                              type="text"
+                              inputMode="decimal"
                               value={item.price}
-                              onChange={(e) => updateItem(idx, { price: e.target.value })}
+                              onKeyDown={blockNegativeKeys}
+                              onChange={(e) =>
+                                updateItem(idx, {
+                                  price: sanitizeNonNegativeDecimal(e.target.value),
+                                })
+                              }
                               placeholder="0.00"
-                              className={`h-9 text-xs bg-white ${
+                              className={`h-9 text-xs bg-white ${NO_SPINNER_CLASS} ${
                                 rowErr?.price ? 'border-red-500 focus-visible:ring-red-500' : ''
                               }`}
                             />
@@ -761,26 +789,26 @@ export function CreateInvoiceModal({
                 <div className="space-y-1">
                   <label className="font-medium text-slate-700 block">Shipping (₹)</label>
                   <Input
-                    type="number"
-                    min={0}
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     value={shippingTotal}
-                    onChange={(e) => setShippingTotal(e.target.value)}
+                    onKeyDown={blockNegativeKeys}
+                    onChange={(e) => setShippingTotal(sanitizeNonNegativeDecimal(e.target.value))}
                     placeholder="0.00"
-                    className="h-9 text-xs"
+                    className={`h-9 text-xs ${NO_SPINNER_CLASS}`}
                   />
                 </div>
 
                 <div className="space-y-1">
                   <label className="font-medium text-slate-700 block">Discount (₹)</label>
                   <Input
-                    type="number"
-                    min={0}
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     value={discountTotal}
-                    onChange={(e) => setDiscountTotal(e.target.value)}
+                    onKeyDown={blockNegativeKeys}
+                    onChange={(e) => setDiscountTotal(sanitizeNonNegativeDecimal(e.target.value))}
                     placeholder="0.00"
-                    className="h-9 text-xs"
+                    className={`h-9 text-xs ${NO_SPINNER_CLASS}`}
                   />
                 </div>
               </div>
