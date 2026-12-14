@@ -58,7 +58,7 @@ export function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { orders, loaded: ordersLoaded, loadOrderDetails, updateOrderStatus, updateOrder, deleteOrder, addOrderNote, refundOrder } = useOrderStore();
-  const { generatedInvoiceIds, generateInvoice } = useUIStore();
+  const { generateInvoice } = useUIStore();
 
   const order = orders.find((o) => o.id === id);
   const customers = useCustomerStore((st) => st.customers);
@@ -345,8 +345,8 @@ export function OrderDetailPage() {
             variant="outline"
             size="sm"
             onClick={() => {
-              if (!generatedInvoiceIds.includes(String(order.id))) {
-                generateInvoice(order.id);
+              if (!order.gstInvoiceGeneratedAt) {
+                void generateInvoice(order.id);
               }
               setInvoiceModalOpen(true);
             }}

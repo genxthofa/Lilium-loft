@@ -10,6 +10,7 @@ import {
   UserRound,
   Save,
   ShieldCheck,
+  FileText,
   Loader2,
 } from "lucide-react";
 import {
@@ -33,6 +34,7 @@ import {
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useSettingsStore } from "@/store";
 import { StoreChangesPanel } from "@/components/settings/StoreChangesPanel";
+import { InvoiceSettingsPanel } from "@/components/settings/InvoiceSettingsPanel";
 import { BackendSetting } from "@/services/api";
 import { getErrorMessage } from "@/utils/errors";
 import { htmlToText, decodeHtml } from "@/utils/html";
@@ -65,6 +67,7 @@ const EMPTY = "__empty__";
 
 /** The extra tab that controls whether this panel may change the live store. */
 const STORE_CHANGES = "store-changes";
+const INVOICE_TAB = "invoice";
 
 /** Settings this page can show and edit. Credentials are never shown. */
 const isEditable = (s: BackendSetting) =>
@@ -277,6 +280,13 @@ export function SettingsPage() {
               );
             })}
             <TabsTrigger
+              value={INVOICE_TAB}
+              className="gap-1.5 text-xs shrink-0 py-2 px-3 whitespace-nowrap"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              <span>Invoice Number</span>
+            </TabsTrigger>
+            <TabsTrigger
               value={STORE_CHANGES}
               className="gap-1.5 text-xs shrink-0 py-2 px-3 whitespace-nowrap"
             >
@@ -285,6 +295,10 @@ export function SettingsPage() {
             </TabsTrigger>
           </TabsList>
         </div>
+
+        <TabsContent value={INVOICE_TAB} className="mt-0">
+          <InvoiceSettingsPanel />
+        </TabsContent>
 
         <TabsContent value={STORE_CHANGES} className="mt-0">
           <StoreChangesPanel />
@@ -364,6 +378,7 @@ export function SettingsPage() {
 
       {/* Floating Save Button */}
       {activeTab !== STORE_CHANGES &&
+        activeTab !== INVOICE_TAB &&
         (() => {
           const activeGroup = tabs.find((t) => t.id === activeTab);
           const rows = (settings[activeTab] ?? []).filter(isEditable);

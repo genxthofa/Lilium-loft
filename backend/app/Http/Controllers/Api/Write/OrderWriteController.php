@@ -126,18 +126,22 @@ class OrderWriteController extends Controller
             'tracking_number' => 'nullable|string|max:255',
         ]);
 
-        $isDashboardOnlyStatus = in_array($data['status'], ['in-processing', 'dispatch', 'out-for-delivery'], true)
+        $isDashboardOnlyStatus = $this->isManualOrder($order)
+            || in_array($data['status'], ['in-processing', 'dispatch', 'out-for-delivery'], true)
             || ($data['status'] === 'processing' && in_array($order->status, ['processing', 'in-processing', 'dispatch', 'out-for-delivery'], true));
 
         if ($isDashboardOnlyStatus) {
-            // Keep WordPress on `processing`; track Order Placed / Processing / Dispatched / Out for Delivery in local DB.
+            // Keep WordPress on `processing`; track local/manual order status in local DB.
             $order->update([
                 'status' => $data['status'],
                 'courier_name' => $data['courier_name'] ?? $order->courier_name,
                 'tracking_number' => $data['tracking_number'] ?? $order->tracking_number,
-                'dispatched_at' => in_array($data['status'], ['dispatch', 'out-for-delivery'], true)
+                'dispatched_at' => in_array($data['status'], ['dispatch', 'out-for-delivery', 'completed'], true)
                     ? ($order->dispatched_at ?? now())
                     : $order->dispatched_at,
+                'woo_completed_at' => $data['status'] === 'completed'
+                    ? ($order->woo_completed_at ?? now())
+                    : $order->woo_completed_at,
             ]);
             MirrorVersion::bump('orders');
             $refreshed = $order->fresh()->load('items');
@@ -284,12 +288,19 @@ class OrderWriteController extends Controller
     {
         $order = WooOrder::findOrFail($id);
 
-        $this->writer->run('orders', 'delete', $order->woo_id, ['force' => false], $order->attributesToArray(), $request->user(), $request->ip(),
-            fn (WooWriteClient $c) => $c->delete("orders/{$order->woo_id}", false));
+        if (! $this->isManualOrder($order)) {
+            $this->writer->run('orders', 'delete', $order->woo_id, ['force' => false], $order->attributesToArray(), $request->user(), $request->ip(),
+                fn (WooWriteClient $c) => $c->delete("orders/{$order->woo_id}", false));
+        }
 
         $this->writer->mirror(fn () => $this->sync->forget('order', $order->woo_id));
 
         return response()->json(null, 204);
+    }
+
+    private function isManualOrder(WooOrder $order): bool
+    {
+        return (int) $order->woo_id >= 9000000000 || ! empty($order->raw['manual_invoice']);
     }
 
     public function sendWhatsApp(int $id, InteraktService $interakt): JsonResponse

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +14,7 @@ import {
   Clock,
   Receipt,
   X,
+  Plus,
 } from 'lucide-react';
 import { Order, OrderStatus } from '@/types';
 import { useOrderStore, useUIStore } from '@/store';
@@ -25,6 +26,7 @@ import {
   printInvoice,
 } from '@/utils/invoice';
 import { InvoiceModal } from '@/components/orders/InvoiceModal';
+import { CreateInvoiceModal } from '@/components/orders/CreateInvoiceModal';
 import { toast } from 'sonner';
 
 function getOrderStatusBadge(status: OrderStatus) {
@@ -55,8 +57,12 @@ function getOrderStatusBadge(status: OrderStatus) {
 }
 
 export function GstPage() {
-  const { orders } = useOrderStore();
-  const { generatedInvoiceIds, generateInvoice, generateBulkInvoices } = useUIStore();
+  const { orders, fetchOrders } = useOrderStore();
+  const { generateInvoice, generateBulkInvoices } = useUIStore();
+
+  useEffect(() => {
+    void fetchOrders({ silent: true });
+  }, [fetchOrders]);
 
   const [beforeSearch, setBeforeSearch] = useState('');
   const [afterSearch, setAfterSearch] = useState('');
@@ -68,21 +74,20 @@ export function GstPage() {
 
   const [selectedInvoiceOrder, setSelectedInvoiceOrder] = useState<Order | null>(null);
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
-
-  const generatedSet = useMemo(() => new Set(generatedInvoiceIds.map(String)), [generatedInvoiceIds]);
+  const [createModalOpen, setCreateModalOpen] = useState(false);
 
   const { beforeOrders, afterOrders } = useMemo(() => {
     const before: Order[] = [];
     const after: Order[] = [];
     for (const o of orders) {
-      if (Boolean(o.gstInvoiceGeneratedAt) || generatedSet.has(String(o.id))) {
+      if (Boolean(o.gstInvoiceGeneratedAt)) {
         after.push(o);
       } else {
         before.push(o);
       }
     }
     return { beforeOrders: before, afterOrders: after };
-  }, [orders, generatedSet]);
+  }, [orders]);
 
   const filteredBefore = useMemo(() => {
     const q = beforeSearch.trim().toLowerCase();
@@ -90,6 +95,7 @@ export function GstPage() {
     return beforeOrders.filter(
       (o) =>
         o.orderNumber.toLowerCase().includes(q) ||
+        (o.invoiceNumber || '').toLowerCase().includes(q) ||
         o.customerName.toLowerCase().includes(q) ||
         o.customerEmail.toLowerCase().includes(q)
     );
@@ -144,13 +150,20 @@ export function GstPage() {
     );
   };
 
-  const handleGenerateSingle = (order: Order) => {
-    generateInvoice(order.id);
-    setSelectedBeforeIds((prev) => prev.filter((id) => id !== String(order.id)));
-    const invNo = getInvoiceNumber(order);
-    toast.success(`Invoice ${invNo} generated for order #${order.orderNumber}`);
-    setSelectedInvoiceOrder(order);
-    setInvoiceModalOpen(true);
+  const handleGenerateSingle = async (order: Order) => {
+    try {
+      await generateInvoice(order.id);
+      const updatedOrder =
+        useOrderStore.getState().orders.find((o) => String(o.id) === String(order.id)) ?? order;
+      setSelectedBeforeIds((prev) => prev.filter((id) => id !== String(order.id)));
+      const invNo = getInvoiceNumber(updatedOrder);
+      toast.success(`Invoice ${invNo} generated for order #${order.orderNumber}`);
+      setSelectedInvoiceOrder(updatedOrder);
+      setInvoiceModalOpen(true);
+    } catch (err) {
+      console.error('GST invoice generation failed:', err);
+      toast.error('Failed to save GST invoice. Please try again.');
+    }
   };
 
   const handleBulkGenerate = async () => {
@@ -166,9 +179,13 @@ export function GstPage() {
         id: 'gst-bulk-generate',
       });
 
-      generateBulkInvoices(selectedOrders.map((o) => o.id));
+      await generateBulkInvoices(selectedOrders.map((o) => o.id));
+      const latestOrders = useOrderStore.getState().orders;
+      const updatedSelected = selectedOrders.map(
+        (sel) => latestOrders.find((o) => String(o.id) === String(sel.id)) ?? sel
+      );
       const filename = `Lilium-Loft-GST-Invoices-${selectedOrders.length}-Orders.pdf`;
-      await downloadBulkInvoicesPDF(selectedOrders, filename);
+      await downloadBulkInvoicesPDF(updatedSelected, filename);
 
       setSelectedBeforeIds([]);
       toast.success(
@@ -245,6 +262,15 @@ export function GstPage() {
             <span>GST Invoices</span>
           </h1>
         </div>
+
+        <Button
+          size="sm"
+          onClick={() => setCreateModalOpen(true)}
+          className="gap-1.5 bg-red-600 hover:bg-red-700 text-white shadow-xs w-full sm:w-auto"
+        >
+          <Plus className="h-4 w-4" />
+          <span>Create Invoice</span>
+        </Button>
       </div>
 
       {/* Two Column Split: Before Generate vs After Generate */}
@@ -364,6 +390,11 @@ export function GstPage() {
                             <span className="font-mono font-bold text-sm text-slate-900">
                               #{order.orderNumber}
                             </span>
+                            {order.invoiceNumber && (
+                              <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+                                {order.invoiceNumber}
+                              </span>
+                            )}
                             {getOrderStatusBadge(order.status)}
                           </div>
                           <div className="text-xs font-medium text-slate-700 truncate mt-1">
@@ -515,10 +546,7 @@ export function GstPage() {
                         />
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono font-bold text-sm text-slate-900">
-                              #{order.orderNumber}
-                            </span>
-                            <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
                               {invoiceNo}
                             </span>
                             {getOrderStatusBadge(order.status)}
@@ -589,6 +617,16 @@ export function GstPage() {
         order={selectedInvoiceOrder}
         open={invoiceModalOpen}
         onOpenChange={setInvoiceModalOpen}
+      />
+
+      {/* Manual Create Invoice Modal */}
+      <CreateInvoiceModal
+        open={createModalOpen}
+        onOpenChange={setCreateModalOpen}
+        onCreated={(createdOrder) => {
+          setSelectedInvoiceOrder(createdOrder);
+          setInvoiceModalOpen(true);
+        }}
       />
     </div>
   );

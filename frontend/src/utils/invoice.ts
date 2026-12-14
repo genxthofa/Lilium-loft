@@ -18,6 +18,9 @@ export function formatInvoiceDate(dateString: string): string {
 }
 
 export function getInvoiceNumber(order: Order): string {
+  if (order.invoiceNumber) {
+    return order.invoiceNumber;
+  }
   try {
     const d = new Date(order.dateCreated);
     const day = String(d.getDate()).padStart(2, '0');
@@ -284,8 +287,9 @@ const INVOICE_STYLES = `
     font-weight: 700;
     text-align: center;
     font-size: 12px;
-    padding: 3px 6px;
-    line-height: 1.15;
+    padding: 7px 6px 9px;
+    line-height: 1.35;
+    vertical-align: middle;
   }
   table.gst-table thead th.text-left {
     text-align: left;
@@ -743,9 +747,25 @@ async function renderHtmlToPdfInIframe(
   }
 }
 
-export async function downloadInvoicePDF(order: Order): Promise<void> {
+export function getInvoicePdfFilename(order: Order): string {
   const invoiceNo = getInvoiceNumber(order);
-  const filename = `Invoice-${invoiceNo}.pdf`;
+  const cleanNumber = invoiceNo.replace(/^INV-/i, '');
+  const rawCustomer =
+    `${order.billing?.firstName || ''} ${order.billing?.lastName || ''}`.trim() ||
+    order.customerName ||
+    'Customer';
+  const safeCustomer = rawCustomer
+    .replace(/[^a-zA-Z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-');
+
+  return safeCustomer
+    ? `Invoice-${cleanNumber}-${safeCustomer}.pdf`
+    : `Invoice-${cleanNumber}.pdf`;
+}
+
+export async function downloadInvoicePDF(order: Order): Promise<void> {
+  const filename = getInvoicePdfFilename(order);
   const html = generateInvoiceHTML(order);
   await renderHtmlToPdfInIframe(html, '#invoice-pdf-root', filename);
 }
@@ -1019,8 +1039,7 @@ export function printCustomerInvoice(order: Order): void {
 }
 
 export async function downloadCustomerInvoicePDF(order: Order): Promise<void> {
-  const invoiceNo = getInvoiceNumber(order);
-  const filename = `Customer-Invoice-${invoiceNo}.pdf`;
+  const filename = getInvoicePdfFilename(order);
   const html = generateCustomerInvoiceHTML(order);
   await renderHtmlToPdfInIframe(html, '#customer-invoice-pdf-root', filename);
 }

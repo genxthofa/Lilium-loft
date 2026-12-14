@@ -14,10 +14,10 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        // Localhost proxy (commented out)
-        // target: 'http://127.0.0.1:8000',
-        // Live Backend API
-        target: 'https://admin-api.liliumloft.com',
+        // Localhost proxy
+        target: 'http://127.0.0.1:8000',
+        // Live Backend API (commented out)
+        // target: 'https://admin-api.liliumloft.com',
         changeOrigin: true,
         secure: false,
       },

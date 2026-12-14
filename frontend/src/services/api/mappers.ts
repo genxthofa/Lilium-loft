@@ -147,6 +147,7 @@ export function mapBackendOrder(o: BackendOrder): Order {
   return {
     id: String(o.id),
     orderNumber: o.number,
+    invoiceNumber: o.invoice_number ?? undefined,
     currency: o.currency,
     status: o.status as OrderStatus,
     dateCreated: o.woo_created_at ?? '',

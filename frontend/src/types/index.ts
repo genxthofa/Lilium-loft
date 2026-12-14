@@ -141,6 +141,7 @@ export interface OrderRefund {
 export interface Order {
   id: string;
   orderNumber: string;
+  invoiceNumber?: string;
   currency: string;
   status: OrderStatus;
   dateCreated: string;

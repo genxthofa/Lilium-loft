@@ -42,12 +42,12 @@ export function OrderDetailModal({
 }: OrderDetailModalProps) {
   const navigate = useNavigate();
   const products = useProductStore((s) => s.products);
-  const { generatedInvoiceIds, generateInvoice } = useUIStore();
+  const { generateInvoice } = useUIStore();
   const [customerInvoiceOpen, setCustomerInvoiceOpen] = useState(false);
 
   if (!order) return null;
 
-  const isGenerated = generatedInvoiceIds.includes(String(order.id));
+  const isGenerated = Boolean(order.gstInvoiceGeneratedAt);
 
   const getStatusBadge = (status: string) => {
     switch (status) {

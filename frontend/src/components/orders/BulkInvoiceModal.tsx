@@ -43,7 +43,7 @@ export function BulkInvoiceModal({
   open,
   onOpenChange,
 }: BulkInvoiceModalProps) {
-  const { generatedInvoiceIds, generateBulkInvoices } = useUIStore();
+  const { generateBulkInvoices } = useUIStore();
   const [fromDate, setFromDate] = useState<string>(getTodayDateInput());
   const [toDate, setToDate] = useState<string>(getTodayDateInput());
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -210,7 +210,7 @@ export function BulkInvoiceModal({
             ) : (
               <div className="max-h-56 overflow-y-auto divide-y divide-slate-100 bg-white">
                 {matchingOrders.map((order) => {
-                  const isGenerated = generatedInvoiceIds.includes(String(order.id));
+                  const isGenerated = Boolean(order.gstInvoiceGeneratedAt);
                   return (
                     <div
                       key={order.id}

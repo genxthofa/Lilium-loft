@@ -489,13 +489,70 @@ export const reportsApi = {
 };
 
 // ----------------- GST Invoices -----------------
+export interface ManualInvoiceItemInput {
+  product_woo_id?: number;
+  name: string;
+  sku?: string;
+  quantity: number;
+  price: number;
+}
+
+export interface CreateManualInvoiceInput {
+  customer_name: string;
+  customer_phone?: string;
+  customer_email?: string;
+  billing_address?: string;
+  billing_city?: string;
+  billing_state?: string;
+  billing_postcode?: string;
+  payment_method?: string;
+  payment_status?: 'paid' | 'unpaid';
+  invoice_date?: string;
+  shipping_total?: number;
+  discount_total?: number;
+  notes?: string;
+  items: ManualInvoiceItemInput[];
+}
+
 export const gstApi = {
   async markGenerated(
     orderIds: Array<string | number>
-  ): Promise<{ ok: boolean; order_ids: number[]; generated_at: string }> {
+  ): Promise<{
+    ok: boolean;
+    order_ids: number[];
+    generated_at: string;
+    invoice_numbers?: Record<string, string>;
+  }> {
     return apiClient('/gst/generate', {
       method: 'POST',
       body: JSON.stringify({ order_ids: orderIds.map((id) => Number(id)) }),
+    });
+  },
+
+  async createManual(payload: CreateManualInvoiceInput): Promise<BackendOrder> {
+    return apiClient<BackendOrder>('/gst/create', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+};
+
+// ----------------- Invoice Settings -----------------
+export interface InvoiceSettings {
+  next_invoice_number: number;
+  next_invoice_preview: string;
+  prefix: string;
+}
+
+export const invoiceSettingsApi = {
+  async get(): Promise<InvoiceSettings> {
+    return apiClient<InvoiceSettings>('/invoice-settings');
+  },
+
+  async update(nextInvoiceNumber: number): Promise<InvoiceSettings> {
+    return apiClient<InvoiceSettings>('/invoice-settings', {
+      method: 'PUT',
+      body: JSON.stringify({ next_invoice_number: nextInvoiceNumber }),
     });
   },
 };

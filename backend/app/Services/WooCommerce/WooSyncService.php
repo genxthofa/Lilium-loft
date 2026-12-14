@@ -9,6 +9,7 @@ use App\Models\WooOrder;
 use App\Models\WooOrderItem;
 use App\Models\WooProduct;
 use App\Models\WooSyncLog;
+use App\Services\Invoice\InvoiceNumberService;
 use App\Services\WhatsApp\InteraktService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -229,6 +230,7 @@ class WooSyncService
             }
 
             if (! $existing && $order->woo_created_at && $order->woo_created_at->greaterThan(now()->subDay())) {
+                InvoiceNumberService::assignIfMissing($order);
                 $freshOrder = $order->fresh('items');
                 if ($resolvedStatus === 'processing' && Cache::add("interakt_placed_{$order->woo_id}", true, now()->addDays(7))) {
                     DB::afterCommit(fn () => app(InteraktService::class)->sendOrderCreated($freshOrder));

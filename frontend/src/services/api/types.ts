@@ -90,6 +90,7 @@ export interface BackendOrder {
   id: number;
   woo_id: number;
   number: string;
+  invoice_number?: string | null;
   status: string;
   currency: string;
   total: string;

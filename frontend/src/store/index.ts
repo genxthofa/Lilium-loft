@@ -731,41 +731,19 @@ export interface NotificationItem {
   link?: string;
 }
 
-const GENERATED_INVOICES_KEY = 'lilium_generated_invoices';
-
-function loadGeneratedInvoices(): string[] {
-  try {
-    const raw = localStorage.getItem(GENERATED_INVOICES_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.map(String) : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveGeneratedInvoices(ids: string[]) {
-  try {
-    localStorage.setItem(GENERATED_INVOICES_KEY, JSON.stringify(ids));
-  } catch {
-    // ignore quota errors
-  }
-}
-
 interface UIStore {
   sidebarCollapsed: boolean;
   mobileMenuOpen: boolean;
   searchOpen: boolean;
   isManualSyncing: boolean;
   notifications: NotificationItem[];
-  generatedInvoiceIds: string[];
   toggleSidebar: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
   setMobileMenuOpen: (open: boolean) => void;
   setSearchOpen: (open: boolean) => void;
   setIsManualSyncing: (val: boolean) => void;
-  generateInvoice: (orderId: string | number) => void;
-  generateBulkInvoices: (orderIds: Array<string | number>) => void;
-  isInvoiceGenerated: (orderId: string | number) => boolean;
+  generateInvoice: (orderId: string | number) => Promise<void>;
+  generateBulkInvoices: (orderIds: Array<string | number>) => Promise<void>;
   fetchNotifications: () => Promise<void>;
   markNotificationRead: (id: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
@@ -777,59 +755,45 @@ export const useUIStore = create<UIStore>((set, get) => ({
   searchOpen: false,
   isManualSyncing: false,
   notifications: [],
-  generatedInvoiceIds: loadGeneratedInvoices(),
   toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
   setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),
   setMobileMenuOpen: (open) => set({ mobileMenuOpen: open }),
   setSearchOpen: (open) => set({ searchOpen: open }),
   setIsManualSyncing: (val) => set({ isManualSyncing: val }),
-  generateInvoice: (orderId) => {
+  generateInvoice: async (orderId) => {
+    const res = await gstApi.markGenerated([orderId]);
     const key = String(orderId);
-    const nowIso = new Date().toISOString();
+    const ts = res.generated_at || new Date().toISOString();
+    const assignedNo = res.invoice_numbers?.[key];
     useOrderStore.setState((s) => ({
       orders: s.orders.map((o) =>
-        String(o.id) === key && !o.gstInvoiceGeneratedAt ? { ...o, gstInvoiceGeneratedAt: nowIso } : o
+        String(o.id) === key
+          ? {
+              ...o,
+              gstInvoiceGeneratedAt: o.gstInvoiceGeneratedAt || ts,
+              invoiceNumber: o.invoiceNumber || assignedNo,
+            }
+          : o
       ),
     }));
-    const current = get().generatedInvoiceIds;
-    if (!current.includes(key)) {
-      const next = [...current, key];
-      saveGeneratedInvoices(next);
-      set({ generatedInvoiceIds: next });
-    }
-    void gstApi.markGenerated([orderId]).catch((err) => {
-      console.warn('Failed to persist GST invoice generation:', err);
-    });
   },
-  generateBulkInvoices: (orderIds) => {
+  generateBulkInvoices: async (orderIds) => {
+    if (orderIds.length === 0) return;
+    const res = await gstApi.markGenerated(orderIds);
     const idSet = new Set(orderIds.map(String));
-    const nowIso = new Date().toISOString();
+    const ts = res.generated_at || new Date().toISOString();
     useOrderStore.setState((s) => ({
-      orders: s.orders.map((o) =>
-        idSet.has(String(o.id)) && !o.gstInvoiceGeneratedAt ? { ...o, gstInvoiceGeneratedAt: nowIso } : o
-      ),
+      orders: s.orders.map((o) => {
+        const key = String(o.id);
+        if (!idSet.has(key)) return o;
+        return {
+          ...o,
+          gstInvoiceGeneratedAt: o.gstInvoiceGeneratedAt || ts,
+          invoiceNumber: o.invoiceNumber || res.invoice_numbers?.[key],
+        };
+      }),
     }));
-    const current = new Set(get().generatedInvoiceIds);
-    let changed = false;
-    for (const id of orderIds) {
-      const key = String(id);
-      if (!current.has(key)) {
-        current.add(key);
-        changed = true;
-      }
-    }
-    if (changed) {
-      const next = Array.from(current);
-      saveGeneratedInvoices(next);
-      set({ generatedInvoiceIds: next });
-    }
-    if (orderIds.length > 0) {
-      void gstApi.markGenerated(orderIds).catch((err) => {
-        console.warn('Failed to persist bulk GST invoice generation:', err);
-      });
-    }
   },
-  isInvoiceGenerated: (orderId) => get().generatedInvoiceIds.includes(String(orderId)),
   fetchNotifications: async () => {
     try {
       const res = await notificationsApi.list();

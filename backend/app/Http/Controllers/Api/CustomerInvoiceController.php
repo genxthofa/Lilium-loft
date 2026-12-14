@@ -17,13 +17,14 @@ class CustomerInvoiceController extends Controller
     {
         $order = WooOrder::with('items')->findOrFail($id);
         $html = $this->renderHtml($order);
+        $filename = $this->invoiceFilename($order);
 
         if (class_exists(\Barryvdh\Dompdf\Facade\Pdf::class)) {
             $pdf = \Barryvdh\Dompdf\Facade\Pdf::setOptions(['isRemoteEnabled' => true])
                 ->loadHTML($html)
                 ->setPaper('a4', 'portrait');
 
-            return $pdf->stream("Invoice-{$order->number}.pdf");
+            return $pdf->stream($filename);
         }
 
         if (class_exists(\Dompdf\Dompdf::class)) {
@@ -34,7 +35,7 @@ class CustomerInvoiceController extends Controller
 
             return response($dompdf->output(), 200, [
                 'Content-Type' => 'application/pdf',
-                'Content-Disposition' => "inline; filename=\"Invoice-{$order->number}.pdf\"",
+                'Content-Disposition' => "inline; filename=\"{$filename}\"",
             ]);
         }
 
@@ -42,8 +43,21 @@ class CustomerInvoiceController extends Controller
 
         return response($pdfBinary, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => "inline; filename=\"Invoice-{$order->number}.pdf\"",
+            'Content-Disposition' => "inline; filename=\"{$filename}\"",
         ]);
+    }
+
+    private function invoiceFilename(WooOrder $order): string
+    {
+        $invNo = $order->invoice_number ?: (string) $order->number;
+        $cleanNo = preg_replace('/^INV-/i', '', $invNo) ?: $invNo;
+        $billing = $order->raw['billing'] ?? [];
+        $rawName = trim(($billing['first_name'] ?? '').' '.($billing['last_name'] ?? '')) ?: ($order->billing_name ?: 'Customer');
+        $safeName = preg_replace('/\s+/', '-', trim(preg_replace('/[^a-zA-Z0-9\s-]/', '', $rawName) ?? ''));
+
+        return $safeName !== ''
+            ? "Invoice-{$cleanNo}-{$safeName}.pdf"
+            : "Invoice-{$cleanNo}.pdf";
     }
 
     /**
@@ -213,7 +227,7 @@ HTML;
     {
         $date = $order->woo_created_at ? $order->woo_created_at->format('d-m-Y') : now()->format('d-m-Y');
         $invDate = $order->woo_created_at ? $order->woo_created_at->format('m-d-Y') : now()->format('m-d-Y');
-        $invoiceNo = "LLC{$order->number}{$invDate}";
+        $invoiceNo = $order->invoice_number ?: "LLC{$order->number}{$invDate}";
         $billing = $order->raw['billing'] ?? [];
         $shipping = $order->raw['shipping'] ?? [];
 
@@ -404,7 +418,7 @@ HTML;
     {
         $date = $order->woo_created_at ? $order->woo_created_at->format('d-m-Y') : now()->format('d-m-Y');
         $invDate = $order->woo_created_at ? $order->woo_created_at->format('m-d-Y') : now()->format('m-d-Y');
-        $invoiceNo = "LLC{$order->number}{$invDate}";
+        $invoiceNo = $order->invoice_number ?: "LLC{$order->number}{$invDate}";
         $lines = [
             'LILIUM AND LOFT CROCHET STUDIO - INVOICE',
             '------------------------------------------------------------',
