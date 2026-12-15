@@ -1003,7 +1003,6 @@ export function OrdersListPage() {
           setDeleting(true);
           try {
             await deleteOrder(deletingOrder.id);
-            toast.success(`Order #${deletingOrder.orderNumber} moved to trash.`);
             setDeletingOrder(null);
           } catch (err) {
             toast.error(getErrorMessage(err));
