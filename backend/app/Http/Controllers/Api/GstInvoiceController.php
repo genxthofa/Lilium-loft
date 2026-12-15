@@ -131,7 +131,7 @@ class GstInvoiceController extends Controller
             $order = WooOrder::create([
                 'woo_id' => $wooId,
                 'number' => 'M-' . ($wooId - 9000000000),
-                'status' => $isPaid ? 'completed' : 'processing',
+                'status' => 'processing',
                 'currency' => 'INR',
                 'total' => number_format($grandTotal, 2, '.', ''),
                 'refunded_total' => '0.00',
@@ -153,7 +153,7 @@ class GstInvoiceController extends Controller
                 'coupon_codes' => [],
                 'woo_created_at' => $createdAt,
                 'woo_paid_at' => $isPaid ? $createdAt : null,
-                'woo_completed_at' => $isPaid ? $createdAt : null,
+                'woo_completed_at' => null,
                 'gst_invoice_generated_at' => $now,
                 'raw' => [
                     'manual_invoice' => true,
