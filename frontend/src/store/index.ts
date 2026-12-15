@@ -812,26 +812,53 @@ export const useUIStore = create<UIStore>((set, get) => ({
   fetchNotifications: async () => {
     try {
       const res = await notificationsApi.list();
-      const next = res.data.map(mapBackendNotification);
+      let readMap: Record<string, true> = {};
+      try {
+        const raw = localStorage.getItem('lilium_read_notifications');
+        if (raw) readMap = JSON.parse(raw) as Record<string, true>;
+      } catch {
+        readMap = {};
+      }
+      const next = res.data.map((item) => {
+        const mapped = mapBackendNotification(item);
+        return readMap[mapped.id] ? { ...mapped, read: true } : mapped;
+      });
       if (JSON.stringify(next) !== JSON.stringify(get().notifications)) set({ notifications: next });
     } catch (err) {
       console.warn('Failed to fetch notifications:', err);
     }
   },
   markNotificationRead: async (id) => {
+    try {
+      const raw = localStorage.getItem('lilium_read_notifications');
+      const readMap: Record<string, true> = raw ? (JSON.parse(raw) as Record<string, true>) : {};
+      readMap[id] = true;
+      localStorage.setItem('lilium_read_notifications', JSON.stringify(readMap));
+    } catch {
+      // ignore storage errors
+    }
     set({ notifications: get().notifications.map((n) => (n.id === id ? { ...n, read: true } : n)) });
     try {
       await notificationsApi.markRead([id]);
     } catch {
-      await get().fetchNotifications();
+      // keep local read state so count does not reappear
     }
   },
   markAllNotificationsRead: async () => {
+    const allIds = get().notifications.map((n) => n.id);
+    try {
+      const raw = localStorage.getItem('lilium_read_notifications');
+      const readMap: Record<string, true> = raw ? (JSON.parse(raw) as Record<string, true>) : {};
+      for (const id of allIds) readMap[id] = true;
+      localStorage.setItem('lilium_read_notifications', JSON.stringify(readMap));
+    } catch {
+      // ignore storage errors
+    }
     set({ notifications: get().notifications.map((n) => ({ ...n, read: true })) });
     try {
-      await notificationsApi.markAllRead();
+      await notificationsApi.markAllRead(allIds);
     } catch {
-      await get().fetchNotifications();
+      // keep local read state so count does not reappear
     }
   },
 }));

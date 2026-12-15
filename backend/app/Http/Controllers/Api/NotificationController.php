@@ -71,7 +71,7 @@ class NotificationController extends Controller
         WooOrder::whereIn('status', ['pending', 'on-hold', 'processing'])->where('woo_created_at', '>=', $recent)
             ->get(['id', 'woo_id', 'number', 'status', 'total', 'currency', 'billing_name', 'woo_created_at'])
             ->each(fn ($o) => $items->push($this->item(
-                "new_order:{$o->woo_id}:{$o->status}", 'new_order', 'info',
+                'new_order:'.($o->woo_id ?: "local-{$o->id}").":{$o->status}", 'new_order', 'info',
                 "New order #{$o->number}",
                 trim("{$o->currency} {$o->total} from ".($o->billing_name ?: 'a guest')." ({$o->status})"),
                 'orders', $o->id, $o->woo_created_at,
@@ -81,7 +81,7 @@ class NotificationController extends Controller
         WooOrder::whereIn('status', ['failed', 'refunded'])->where('woo_created_at', '>=', $recent)
             ->get(['id', 'woo_id', 'number', 'status', 'total', 'currency', 'woo_created_at'])
             ->each(fn ($o) => $items->push($this->item(
-                "order_problem:{$o->woo_id}:{$o->status}", 'order_problem', 'danger',
+                'order_problem:'.($o->woo_id ?: "local-{$o->id}").":{$o->status}", 'order_problem', 'danger',
                 "Order #{$o->number} {$o->status}",
                 "{$o->currency} {$o->total}",
                 'orders', $o->id, $o->woo_created_at,

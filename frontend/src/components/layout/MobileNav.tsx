@@ -19,13 +19,18 @@ import {
   FolderTree,
   Trash2,
   Receipt,
+  Bell,
 } from 'lucide-react';
 import { useUIStore, useOrderStore } from '@/store';
 import { cn } from '@/utils/cn';
 import { getRecentOrdersCount } from '@/utils/orders';
 
 export function MobileNav() {
-  const { mobileMenuOpen, setMobileMenuOpen } = useUIStore();
+  const { mobileMenuOpen, setMobileMenuOpen, notifications } = useUIStore();
+  const unreadNotificationsCount = useMemo(
+    () => notifications.filter((n) => !n.read).length,
+    [notifications]
+  );
   const orders = useOrderStore((s) => s.orders);
   const recentOrdersCount = useMemo(() => getRecentOrdersCount(orders), [orders]);
   const location = useLocation();
@@ -67,6 +72,12 @@ export function MobileNav() {
     { title: 'Reports', href: '/reports', icon: BarChart3 },
     // { title: 'Shipping', href: '/shipping', icon: Truck },
     { title: 'Transactions', href: '/transactions', icon: CreditCard },
+    {
+      title: 'Notifications',
+      href: '/notifications',
+      icon: Bell,
+      badge: unreadNotificationsCount > 0 ? unreadNotificationsCount : undefined,
+    },
     { title: 'Settings', href: '/settings', icon: Settings },
   ];
 

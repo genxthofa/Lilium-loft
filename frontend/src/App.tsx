@@ -23,6 +23,7 @@ import { CouponsListPage } from '@/pages/coupons/CouponsListPage';
 import { ReportsPage } from '@/pages/reports/ReportsPage';
 import { ShippingPage } from '@/pages/shipping/ShippingPage';
 import { PaymentsPage } from '@/pages/payments/PaymentsPage';
+import { NotificationsPage } from '@/pages/notifications/NotificationsPage';
 import { SettingsPage } from '@/pages/settings/SettingsPage';
 
 const queryClient = new QueryClient();
@@ -75,6 +76,9 @@ export function App() {
               {/* 9. Transactions */}
               <Route path="transactions" element={<PaymentsPage />} />
               <Route path="payments" element={<PaymentsPage />} />
+
+              {/* Notifications */}
+              <Route path="notifications" element={<NotificationsPage />} />
 
               {/* 10. Settings */}
               <Route path="settings" element={<SettingsPage />} />

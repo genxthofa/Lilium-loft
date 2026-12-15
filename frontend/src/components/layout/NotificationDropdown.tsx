@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   DropdownMenu,
@@ -17,9 +17,11 @@ export function NotificationDropdown() {
   const notifications = allNotifications.filter((n) => n.type !== 'stock');
   const navigate = useNavigate();
 
+  const [open, setOpen] = useState(false);
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   const handleNotificationClick = (id: string, link?: string) => {
+    setOpen(false);
     markNotificationRead(id);
     if (link) {
       navigate(link);
@@ -38,7 +40,7 @@ export function NotificationDropdown() {
   };
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="relative text-slate-600 hover:text-slate-900">
           <Bell className="h-5 w-5" />
@@ -107,9 +109,12 @@ export function NotificationDropdown() {
             variant="ghost"
             size="sm"
             className="w-full text-xs text-slate-600 hover:text-red-600 h-8"
-            onClick={() => navigate('/orders')}
+            onClick={() => {
+              setOpen(false);
+              navigate('/notifications');
+            }}
           >
-            View all store activities
+            View all notifications
           </Button>
         </div>
       </DropdownMenuContent>

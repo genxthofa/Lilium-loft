@@ -445,8 +445,11 @@ export const notificationsApi = {
     await apiClient<unknown>('/notifications/read', { method: 'POST', body: json({ ids }) });
   },
 
-  async markAllRead(): Promise<void> {
-    await apiClient<unknown>('/notifications/read', { method: 'POST', body: json({ all: true }) });
+  async markAllRead(ids?: string[]): Promise<void> {
+    await apiClient<unknown>('/notifications/read', {
+      method: 'POST',
+      body: json(ids && ids.length > 0 ? { all: true, ids } : { all: true }),
+    });
   },
 };
 
