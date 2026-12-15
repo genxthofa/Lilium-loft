@@ -259,10 +259,16 @@ interface OrderStore {
   updateOrderStatus: (
     id: string,
     status: OrderStatus,
-    dispatchInfo?: { courierName?: string; trackingNumber?: string }
+    dispatchInfo?: {
+      courierName?: string;
+      trackingNumber?: string;
+      sendWhatsApp?: boolean;
+      whatsappPhone?: string;
+    }
   ) => Promise<void>;
   updateOrder: (id: string, payload: Record<string, unknown>) => Promise<Order>;
   deleteOrder: (id: string) => Promise<void>;
+  restoreOrder: (id: string) => Promise<void>;
   addOrderNote: (orderId: string, content: string, isCustomerNote: boolean) => Promise<void>;
   refundOrder: (orderId: string, amount: number, reason: string) => Promise<void>;
 }
@@ -320,8 +326,7 @@ export const useOrderStore = create<OrderStore>((set, get) => {
       const updated = await ordersApi.setStatus(id, status, dispatchInfo);
       const mapped = mapBackendOrder(updated);
       replace(mapped);
-      await get().loadOrderDetails(id);
-      notifyLiveStoreSync('Order Updated', `Order #${mapped.orderNumber} status updated live.`);
+      void get().loadOrderDetails(id);
     },
     updateOrder: async (id, payload) => {
       const updated = await ordersApi.update(id, payload);
@@ -334,11 +339,21 @@ export const useOrderStore = create<OrderStore>((set, get) => {
     deleteOrder: async (id) => {
       const existing = get().orders.find((o) => o.id === id);
       await ordersApi.remove(id);
-      set({ orders: get().orders.filter((o) => o.id !== id) });
+      const deletedIso = new Date().toISOString();
+      set({
+        orders: get().orders.map((o) =>
+          o.id === id ? { ...o, deletedAt: o.deletedAt ?? deletedIso } : o
+        ),
+      });
       notifyLiveStoreSync(
         'Order Deleted',
-        existing ? `Order #${existing.orderNumber} moved to trash.` : 'Order moved to trash.'
+        existing ? `Order #${existing.orderNumber} deleted.` : 'Order deleted.'
       );
+    },
+    restoreOrder: async (id) => {
+      const updated = mapBackendOrder(await ordersApi.restore(id));
+      replace(updated);
+      notifyLiveStoreSync('Order Restored', `Order #${updated.orderNumber} restored.`);
     },
     addOrderNote: async (orderId, content, isCustomerNote) => {
       await ordersApi.addNote(orderId, content, isCustomerNote);

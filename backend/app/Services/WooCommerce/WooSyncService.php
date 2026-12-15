@@ -170,7 +170,7 @@ class WooSyncService
             $meta = collect($o['meta_data'] ?? [])->mapWithKeys(
                 fn ($m) => isset($m['key']) ? [$m['key'] => $m['value'] ?? null] : []
             );
-            $existing = WooOrder::where('woo_id', $o['id'])->first();
+            $existing = WooOrder::withTrashed()->where('woo_id', $o['id'])->first();
             $dashboardStatus = $meta->get('_dashboard_status');
             $wooStatus = $o['status'] ?? 'pending';
             $localFlowStatuses = ['in-processing', 'dispatch', 'out-for-delivery'];
@@ -229,8 +229,11 @@ class WooSyncService
                 ]);
             }
 
-            if (! $existing && $order->woo_created_at && $order->woo_created_at->greaterThan(now()->subDay())) {
+            if ($order->woo_paid_at && empty($order->invoice_number) && $order->woo_created_at && $order->woo_created_at->greaterThan(now()->subDay())) {
                 InvoiceNumberService::assignIfMissing($order);
+            }
+
+            if (! $existing && $order->woo_created_at && $order->woo_created_at->greaterThan(now()->subDay())) {
                 $freshOrder = $order->fresh('items');
                 if ($resolvedStatus === 'processing' && Cache::add("interakt_placed_{$order->woo_id}", true, now()->addDays(7))) {
                     DB::afterCommit(fn () => app(InteraktService::class)->sendOrderCreated($freshOrder));
@@ -279,7 +282,7 @@ class WooSyncService
     {
         DB::transaction(function () use ($resource, $wooId) {
             match ($resource) {
-                'order' => [WooOrderItem::where('order_woo_id', $wooId)->delete(), WooOrder::where('woo_id', $wooId)->delete()],
+                'order' => WooOrder::where('woo_id', $wooId)->delete(),
                 'product' => [DB::table('woo_category_product')->where('product_woo_id', $wooId)->delete(), WooProduct::where('woo_id', $wooId)->delete()],
                 'customer' => WooCustomer::where('woo_id', $wooId)->delete(),
                 'category' => [DB::table('woo_category_product')->where('category_woo_id', $wooId)->delete(), WooCategory::where('woo_id', $wooId)->delete()],

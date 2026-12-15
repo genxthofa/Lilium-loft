@@ -177,22 +177,23 @@ export function CategoriesPage() {
   return (
     <div className="space-y-6 w-full pb-12">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+      <div className="flex items-center justify-between gap-2 sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 truncate">
             Product Categories
           </h1>
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Mobile & Tablet Add Category button */}
           <Button
             onClick={() => setAddModalOpen(true)}
             size="sm"
-            className="lg:hidden flex-1 sm:flex-none gap-1.5 bg-red-600 hover:bg-red-700 text-white font-medium"
+            className="lg:hidden gap-1 bg-red-600 hover:bg-red-700 text-white font-medium h-8 sm:h-9 px-2.5 sm:px-3 text-xs"
           >
-            <Plus className="h-4 w-4" />
-            <span>Add Category</span>
+            <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span>Add</span>
+            <span className="hidden sm:inline">Category</span>
           </Button>
 
           <Button
@@ -200,7 +201,7 @@ export function CategoriesPage() {
             size="sm"
             onClick={handleRefresh}
             disabled={refreshing || isLoading}
-            className="flex-1 sm:flex-none gap-1.5 text-xs text-slate-600 hover:text-slate-900 border-slate-200 bg-white"
+            className="gap-1.5 text-xs text-slate-600 hover:text-slate-900 border-slate-200 bg-white h-8 sm:h-9 px-2.5 sm:px-3"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing || isLoading ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">Sync WooCommerce</span>
@@ -479,8 +480,8 @@ export function CategoriesPage() {
                         key={cat.id}
                         className="p-3.5 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm hover:border-slate-300 transition-all"
                       >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-start gap-3 min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-start gap-3 min-w-0 flex-1">
                             <div className="h-12 w-12 rounded-lg bg-slate-100 overflow-hidden border border-slate-200 shrink-0">
                               {cat.image ? (
                                 <img
@@ -497,8 +498,8 @@ export function CategoriesPage() {
                                 </div>
                               )}
                             </div>
-                            <div className="min-w-0">
-                              <h4 className="font-semibold text-slate-900 text-sm">
+                            <div className="min-w-0 flex-1">
+                              <h4 className="font-semibold text-slate-900 text-sm line-clamp-1">
                                 {cat.name}
                               </h4>
                               {cat.description && (

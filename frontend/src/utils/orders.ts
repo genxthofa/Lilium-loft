@@ -12,6 +12,7 @@ export function getRecentOrdersCount(orders: Order[]): number {
   return orders.filter((o) => {
     const createdAt = new Date(o.dateCreated).getTime();
     return (
+      !o.deletedAt &&
       !Number.isNaN(createdAt) &&
       createdAt >= cutoff &&
       (o.status === 'processing' || o.status === 'pending' || o.status === 'on-hold')

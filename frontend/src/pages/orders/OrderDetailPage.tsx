@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft,
   ShoppingCart,
   User,
   CreditCard,
@@ -14,11 +13,6 @@ import {
   Calendar,
   ExternalLink,
   FileText,
-  MessageCircle,
-  Trash2,
-  Save,
-  Copy,
-  Loader2,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -27,8 +21,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { InvoiceModal } from '@/components/orders/InvoiceModal';
 import { DispatchModal } from '@/components/orders/DispatchModal';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { shareOrderOnWhatsApp } from '@/utils/whatsapp';
+import { WhatsAppConfirmModal } from '@/components/orders/WhatsAppConfirmModal';
+import { whatsappSettingsApi } from '@/services/api/endpoints';
 import {
   Select,
   SelectContent,
@@ -57,7 +51,7 @@ export function OrderDetailPage() {
   const currencyLabel = useCurrencyLabel();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { orders, loaded: ordersLoaded, loadOrderDetails, updateOrderStatus, updateOrder, deleteOrder, addOrderNote, refundOrder } = useOrderStore();
+  const { orders, loaded: ordersLoaded, loadOrderDetails, updateOrderStatus, addOrderNote, refundOrder } = useOrderStore();
   const { generateInvoice } = useUIStore();
 
   const order = orders.find((o) => o.id === id);
@@ -79,62 +73,27 @@ export function OrderDetailPage() {
   const [refundModalOpen, setRefundModalOpen] = useState(false);
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
   const [dispatchModalOpen, setDispatchModalOpen] = useState(false);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [savingEdits, setSavingEdits] = useState(false);
-
-  // Inline editable fields
-  const [courierName, setCourierName] = useState('');
-  const [trackingNumber, setTrackingNumber] = useState('');
-  const [paymentMethodTitle, setPaymentMethodTitle] = useState('');
-  const [transactionId, setTransactionId] = useState('');
-  const [customerNote, setCustomerNote] = useState('');
-  const [billFirstName, setBillFirstName] = useState('');
-  const [billLastName, setBillLastName] = useState('');
-  const [billEmail, setBillEmail] = useState('');
-  const [billPhone, setBillPhone] = useState('');
-  const [billAddr1, setBillAddr1] = useState('');
-  const [billAddr2, setBillAddr2] = useState('');
-  const [billCity, setBillCity] = useState('');
-  const [billState, setBillState] = useState('');
-  const [billPostcode, setBillPostcode] = useState('');
-  const [shipFirstName, setShipFirstName] = useState('');
-  const [shipLastName, setShipLastName] = useState('');
-  const [shipPhone, setShipPhone] = useState('');
-  const [shipAddr1, setShipAddr1] = useState('');
-  const [shipAddr2, setShipAddr2] = useState('');
-  const [shipCity, setShipCity] = useState('');
-  const [shipState, setShipState] = useState('');
-  const [shipPostcode, setShipPostcode] = useState('');
-  const [isDirty, setIsDirty] = useState(false);
+  const [waModalOpen, setWaModalOpen] = useState(false);
+  const [pendingWaStatus, setPendingWaStatus] = useState<OrderStatus | null>(null);
+  const [pendingDispatch, setPendingDispatch] = useState<{
+    courierName: string;
+    trackingNumber: string;
+  } | null>(null);
+  const [askWhatsApp, setAskWhatsApp] = useState<boolean | null>(null);
+  const [refundAmount, setRefundAmount] = useState<number>(0);
 
   useEffect(() => {
-    if (!order) return;
-    setCourierName(order.courierName || '');
-    setTrackingNumber(order.trackingNumber || '');
-    setPaymentMethodTitle(order.paymentMethodTitle || '');
-    setTransactionId(order.transactionId || '');
-    setCustomerNote(order.customerNote || '');
-    setBillFirstName(order.billing?.firstName || '');
-    setBillLastName(order.billing?.lastName || '');
-    setBillEmail(order.billing?.email || order.customerEmail || '');
-    setBillPhone(order.billing?.phone || '');
-    setBillAddr1(order.billing?.address1 || '');
-    setBillAddr2(order.billing?.address2 || '');
-    setBillCity(order.billing?.city || '');
-    setBillState(order.billing?.state || '');
-    setBillPostcode(order.billing?.postcode || '');
-    setShipFirstName(order.shipping?.firstName || '');
-    setShipLastName(order.shipping?.lastName || '');
-    setShipPhone(order.shipping?.phone || '');
-    setShipAddr1(order.shipping?.address1 || '');
-    setShipAddr2(order.shipping?.address2 || '');
-    setShipCity(order.shipping?.city || '');
-    setShipState(order.shipping?.state || '');
-    setShipPostcode(order.shipping?.postcode || '');
-    setIsDirty(false);
-  }, [order?.id, order?.courierName, order?.trackingNumber, order?.paymentMethodTitle, order?.transactionId, order?.customerNote, order?.billing, order?.shipping]);
-  const [refundAmount, setRefundAmount] = useState<number>(0);
+    let active = true;
+    whatsappSettingsApi
+      .get()
+      .then((s) => {
+        if (active) setAskWhatsApp(Boolean(s.enabled && s.status_notification_mode === 'ask'));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   const [refundReason, setRefundReason] = useState('');
   const [refundErrors, setRefundErrors] = useState<{ amount?: string; reason?: string }>({});
 
@@ -155,9 +114,32 @@ export function OrderDetailPage() {
   const totalRefunded = order.refunds.reduce((sum, r) => sum + r.amount, 0);
   const remainingRefundable = Math.max(0, order.total - totalRefunded);
 
+  const shouldAskWhatsApp = async (): Promise<boolean> => {
+    if (askWhatsApp !== null) return askWhatsApp;
+    const settings = await whatsappSettingsApi.get().catch(() => null);
+    const result = Boolean(settings?.enabled && settings?.status_notification_mode === 'ask');
+    setAskWhatsApp(result);
+    return result;
+  };
+
   const handleStatusChange = async (newStatus: OrderStatus) => {
+    if (newStatus === order.status) return;
     if (newStatus === 'dispatch') {
       setDispatchModalOpen(true);
+      return;
+    }
+
+    const waStatuses: OrderStatus[] = [
+      'processing',
+      'in-processing',
+      'dispatch',
+      'out-for-delivery',
+      'completed',
+    ];
+    if (waStatuses.includes(newStatus) && (await shouldAskWhatsApp())) {
+      setPendingDispatch(null);
+      setPendingWaStatus(newStatus);
+      setWaModalOpen(true);
       return;
     }
 
@@ -170,9 +152,35 @@ export function OrderDetailPage() {
   };
 
   const handleConfirmDispatch = async (courierName: string, trackingNumber: string) => {
+    if (await shouldAskWhatsApp()) {
+      setPendingDispatch({ courierName, trackingNumber });
+      setPendingWaStatus('dispatch');
+      setWaModalOpen(true);
+      return;
+    }
+
     try {
       await updateOrderStatus(order.id, 'dispatch', { courierName, trackingNumber });
       toast.success('Order marked as Dispatched.');
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+      throw err;
+    }
+  };
+
+  const handleConfirmWhatsApp = async (sendWhatsApp: boolean, whatsappPhone?: string) => {
+    if (!pendingWaStatus) return;
+    try {
+      await updateOrderStatus(order.id, pendingWaStatus, {
+        ...(pendingDispatch ?? {}),
+        sendWhatsApp,
+        whatsappPhone,
+      });
+      toast.success(
+        sendWhatsApp
+          ? `Order #${order.orderNumber} updated & WhatsApp sent.`
+          : `Order #${order.orderNumber} updated (WhatsApp skipped).`
+      );
     } catch (err) {
       toast.error(getErrorMessage(err));
       throw err;
@@ -246,62 +254,11 @@ export function OrderDetailPage() {
     }
   };
 
-  const handleSaveInlineEdits = async () => {
-    setSavingEdits(true);
-    try {
-      await updateOrder(order.id, {
-        status: order.status,
-        courier_name: courierName.trim() || undefined,
-        tracking_number: trackingNumber.trim() || undefined,
-        payment_method_title: paymentMethodTitle,
-        transaction_id: transactionId,
-        customer_note: customerNote,
-        billing: {
-          first_name: billFirstName,
-          last_name: billLastName,
-          email: billEmail,
-          phone: billPhone,
-          address_1: billAddr1,
-          address_2: billAddr2,
-          city: billCity,
-          state: billState,
-          postcode: billPostcode,
-          country: order.billing?.country || 'IN',
-        },
-        shipping: {
-          first_name: shipFirstName,
-          last_name: shipLastName,
-          phone: shipPhone,
-          address_1: shipAddr1,
-          address_2: shipAddr2,
-          city: shipCity,
-          state: shipState,
-          postcode: shipPostcode,
-          country: order.shipping?.country || 'IN',
-        },
-      });
-      setIsDirty(false);
-      toast.success(`Order #${order.orderNumber} changes saved.`);
-    } catch (err) {
-      toast.error(getErrorMessage(err));
-    } finally {
-      setSavingEdits(false);
-    }
-  };
-
   return (
     <div className="space-y-6 w-full pb-12">
       {/* Header bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-start sm:items-center gap-3">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => navigate('/orders')}
-            className="h-9 w-9 bg-white shrink-0"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
@@ -321,6 +278,7 @@ export function OrderDetailPage() {
           <div className="flex-1 sm:w-44">
             <Select
               value={order.status}
+              disabled={Boolean(order.deletedAt)}
               onValueChange={(val: OrderStatus) => handleStatusChange(val)}
             >
               <SelectTrigger className="bg-white text-xs font-semibold">
@@ -356,45 +314,6 @@ export function OrderDetailPage() {
             <span>Customer Invoice</span>
           </Button>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={async () => {
-              try {
-                await shareOrderOnWhatsApp(order);
-                toast.success('Customer invoice downloaded & WhatsApp opened!');
-              } catch (err) {
-                toast.error(getErrorMessage(err));
-              }
-            }}
-            className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 shrink-0"
-          >
-            <MessageCircle className="h-4 w-4" />
-            <span>Share WhatsApp</span>
-          </Button>
-
-          {isDirty && (
-            <Button
-              size="sm"
-              onClick={handleSaveInlineEdits}
-              disabled={savingEdits}
-              className="gap-1.5 bg-red-600 hover:bg-red-700 text-white shrink-0"
-            >
-              {savingEdits ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              <span>Save Changes</span>
-            </Button>
-          )}
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setDeleteDialogOpen(true)}
-            className="gap-1.5 bg-white text-red-600 border-red-200 hover:bg-red-50 shrink-0"
-          >
-            <Trash2 className="h-4 w-4" />
-            <span>Delete</span>
-          </Button>
-
           {remainingRefundable > 0 && order.status !== 'cancelled' && (
             <Button
               variant="outline"
@@ -424,29 +343,13 @@ export function OrderDetailPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div className="space-y-1">
-                  <label className="font-medium text-slate-500">Courier Name</label>
-                  <Input
-                    value={courierName}
-                    onChange={(e) => {
-                      setCourierName(e.target.value);
-                      setIsDirty(true);
-                    }}
-                    placeholder="Courier Name"
-                    className="h-8 text-xs bg-white font-semibold"
-                  />
+                <div className="space-y-0.5">
+                  <span className="font-medium text-slate-500 block">Courier Name</span>
+                  <span className="font-semibold text-slate-900">{order.courierName || '—'}</span>
                 </div>
-                <div className="space-y-1">
-                  <label className="font-medium text-slate-500">Tracking Number</label>
-                  <Input
-                    value={trackingNumber}
-                    onChange={(e) => {
-                      setTrackingNumber(e.target.value);
-                      setIsDirty(true);
-                    }}
-                    placeholder="Tracking Number"
-                    className="h-8 text-xs bg-white font-mono font-semibold"
-                  />
+                <div className="space-y-0.5">
+                  <span className="font-medium text-slate-500 block">Tracking Number</span>
+                  <span className="font-mono font-semibold text-slate-900">{order.trackingNumber || '—'}</span>
                 </div>
               </CardContent>
             </Card>
@@ -573,160 +476,78 @@ export function OrderDetailPage() {
             </CardContent>
           </Card>
 
-          {/* Billing & Shipping Addresses Side by Side (Inline Editable) */}
+          {/* Billing Details & Shipping Details Side by Side (Read-Only) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            {/* Billing */}
+            {/* Billing Details */}
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
                   <CreditCard className="h-4 w-4 text-slate-500" />
-                  <span>Billing Address</span>
+                  <span>Billing Details</span>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="text-xs text-slate-600 space-y-2">
-                <div className="grid grid-cols-2 gap-2">
-                  <Input
-                    value={billFirstName}
-                    onChange={(e) => { setBillFirstName(e.target.value); setIsDirty(true); }}
-                    placeholder="First Name"
-                    className="h-8 text-xs"
-                  />
-                  <Input
-                    value={billLastName}
-                    onChange={(e) => { setBillLastName(e.target.value); setIsDirty(true); }}
-                    placeholder="Last Name"
-                    className="h-8 text-xs"
-                  />
-                </div>
-                <Input
-                  value={billAddr1}
-                  onChange={(e) => { setBillAddr1(e.target.value); setIsDirty(true); }}
-                  placeholder="Address Line 1"
-                  className="h-8 text-xs"
-                />
-                <Input
-                  value={billAddr2}
-                  onChange={(e) => { setBillAddr2(e.target.value); setIsDirty(true); }}
-                  placeholder="Address Line 2"
-                  className="h-8 text-xs"
-                />
-                <div className="grid grid-cols-3 gap-2">
-                  <Input
-                    value={billCity}
-                    onChange={(e) => { setBillCity(e.target.value); setIsDirty(true); }}
-                    placeholder="City"
-                    className="h-8 text-xs"
-                  />
-                  <Input
-                    value={billState}
-                    onChange={(e) => { setBillState(e.target.value); setIsDirty(true); }}
-                    placeholder="State"
-                    className="h-8 text-xs"
-                  />
-                  <Input
-                    value={billPostcode}
-                    onChange={(e) => { setBillPostcode(e.target.value); setIsDirty(true); }}
-                    placeholder="Postcode"
-                    className="h-8 text-xs"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-2 pt-1">
-                  <Input
-                    type="email"
-                    value={billEmail}
-                    onChange={(e) => { setBillEmail(e.target.value); setIsDirty(true); }}
-                    placeholder="Email"
-                    className="h-8 text-xs"
-                  />
-                  <Input
-                    value={billPhone}
-                    onChange={(e) => { setBillPhone(e.target.value); setIsDirty(true); }}
-                    placeholder="Phone"
-                    className="h-8 text-xs"
-                  />
-                </div>
+              <CardContent className="text-xs text-slate-600 space-y-1.5">
+                <p className="font-semibold text-slate-900 text-sm">
+                  {`${order.billing?.firstName || ''} ${order.billing?.lastName || ''}`.trim() ||
+                    order.customerName ||
+                    'Guest'}
+                </p>
+                {order.billing?.address1 && <p>{order.billing.address1}</p>}
+                {order.billing?.address2 && <p>{order.billing.address2}</p>}
+                {(order.billing?.city || order.billing?.state || order.billing?.postcode) && (
+                  <p>
+                    {[order.billing.city, order.billing.state, order.billing.postcode]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </p>
+                )}
+                {(order.billing?.email || order.customerEmail) && (
+                  <p className="text-slate-500 pt-1">
+                    Email: <span className="text-slate-800">{order.billing?.email || order.customerEmail}</span>
+                  </p>
+                )}
+                {order.billing?.phone && (
+                  <p className="text-slate-500">
+                    Phone: <span className="text-slate-800">{order.billing.phone}</span>
+                  </p>
+                )}
               </CardContent>
             </Card>
 
-            {/* Shipping */}
+            {/* Shipping Details */}
             <Card>
-              <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
+              <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
                   <Truck className="h-4 w-4 text-slate-500" />
-                  <span>Shipping Address</span>
+                  <span>Shipping Details</span>
                 </CardTitle>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShipFirstName(billFirstName);
-                    setShipLastName(billLastName);
-                    setShipPhone(billPhone);
-                    setShipAddr1(billAddr1);
-                    setShipAddr2(billAddr2);
-                    setShipCity(billCity);
-                    setShipState(billState);
-                    setShipPostcode(billPostcode);
-                    setIsDirty(true);
-                  }}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-red-600 hover:text-red-700"
-                >
-                  <Copy className="h-3 w-3" />
-                  <span>Copy Billing</span>
-                </button>
               </CardHeader>
-              <CardContent className="text-xs text-slate-600 space-y-2">
-                <div className="grid grid-cols-2 gap-2">
-                  <Input
-                    value={shipFirstName}
-                    onChange={(e) => { setShipFirstName(e.target.value); setIsDirty(true); }}
-                    placeholder="First Name"
-                    className="h-8 text-xs"
-                  />
-                  <Input
-                    value={shipLastName}
-                    onChange={(e) => { setShipLastName(e.target.value); setIsDirty(true); }}
-                    placeholder="Last Name"
-                    className="h-8 text-xs"
-                  />
-                </div>
-                <Input
-                  value={shipAddr1}
-                  onChange={(e) => { setShipAddr1(e.target.value); setIsDirty(true); }}
-                  placeholder="Address Line 1"
-                  className="h-8 text-xs"
-                />
-                <Input
-                  value={shipAddr2}
-                  onChange={(e) => { setShipAddr2(e.target.value); setIsDirty(true); }}
-                  placeholder="Address Line 2"
-                  className="h-8 text-xs"
-                />
-                <div className="grid grid-cols-3 gap-2">
-                  <Input
-                    value={shipCity}
-                    onChange={(e) => { setShipCity(e.target.value); setIsDirty(true); }}
-                    placeholder="City"
-                    className="h-8 text-xs"
-                  />
-                  <Input
-                    value={shipState}
-                    onChange={(e) => { setShipState(e.target.value); setIsDirty(true); }}
-                    placeholder="State"
-                    className="h-8 text-xs"
-                  />
-                  <Input
-                    value={shipPostcode}
-                    onChange={(e) => { setShipPostcode(e.target.value); setIsDirty(true); }}
-                    placeholder="Postcode"
-                    className="h-8 text-xs"
-                  />
-                </div>
-                <Input
-                  value={shipPhone}
-                  onChange={(e) => { setShipPhone(e.target.value); setIsDirty(true); }}
-                  placeholder="Shipping Phone"
-                  className="h-8 text-xs pt-1"
-                />
+              <CardContent className="text-xs text-slate-600 space-y-1.5">
+                <p className="font-semibold text-slate-900 text-sm">
+                  {`${order.shipping?.firstName || ''} ${order.shipping?.lastName || ''}`.trim() ||
+                    order.customerName ||
+                    'Guest'}
+                </p>
+                {order.shipping?.address1 ? (
+                  <>
+                    <p>{order.shipping.address1}</p>
+                    {order.shipping?.address2 && <p>{order.shipping.address2}</p>}
+                    {(order.shipping?.city || order.shipping?.state || order.shipping?.postcode) && (
+                      <p>
+                        {[order.shipping.city, order.shipping.state, order.shipping.postcode]
+                          .filter(Boolean)
+                          .join(', ')}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-slate-400">No shipping address provided</p>
+                )}
+                {order.shipping?.phone && (
+                  <p className="text-slate-500 pt-1">
+                    Phone: <span className="text-slate-800">{order.shipping.phone}</span>
+                  </p>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -796,7 +617,7 @@ export function OrderDetailPage() {
             </CardContent>
           </Card>
 
-          {/* Payment Method Card (Inline Editable) */}
+          {/* Payment Method Card (Read-Only) */}
           <Card>
             <CardHeader className="pb-3 border-b border-slate-100">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
@@ -804,52 +625,29 @@ export function OrderDetailPage() {
                 <span>Payment Details &amp; Note</span>
               </CardTitle>
             </CardHeader>
-            <CardContent className="pt-4 space-y-3 text-xs">
-              <div className="space-y-1">
-                <label className="text-slate-500 font-medium">Payment Method</label>
-                <Input
-                  value={paymentMethodTitle}
-                  onChange={(e) => { setPaymentMethodTitle(e.target.value); setIsDirty(true); }}
-                  placeholder="e.g. PhonePe, Cash on delivery"
-                  className="h-8 text-xs font-semibold"
-                />
+            <CardContent className="pt-4 space-y-2.5 text-xs">
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500">Payment Method:</span>
+                <span className="font-semibold text-slate-800 capitalize">
+                  {order.paymentMethodTitle || order.paymentMethod || '—'}
+                </span>
               </div>
-              <div className="space-y-1">
-                <label className="text-slate-500 font-medium">Transaction ID</label>
-                <Input
-                  value={transactionId}
-                  onChange={(e) => { setTransactionId(e.target.value); setIsDirty(true); }}
-                  placeholder="Transaction ID"
-                  className="h-8 text-xs font-mono"
-                />
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500">Transaction ID:</span>
+                <span className="font-mono text-slate-800">{order.transactionId || '—'}</span>
               </div>
-              <div className="space-y-1">
-                <label className="text-slate-500 font-medium">Customer Note</label>
-                <Textarea
-                  rows={2}
-                  value={customerNote}
-                  onChange={(e) => { setCustomerNote(e.target.value); setIsDirty(true); }}
-                  placeholder="Customer order note..."
-                  className="text-xs"
-                />
-              </div>
+              {order.customerNote && (
+                <div className="pt-1 border-t border-slate-100">
+                  <span className="text-slate-500 block mb-0.5">Customer Note:</span>
+                  <p className="text-slate-800">{order.customerNote}</p>
+                </div>
+              )}
               <div className="flex justify-between pt-1 border-t border-slate-100">
                 <span className="text-slate-500">Paid:</span>
                 <span className="font-semibold text-slate-800">
                   {order.datePaid ? formatDateTime(order.datePaid) : 'Not paid'}
                 </span>
               </div>
-              {isDirty && (
-                <Button
-                  size="sm"
-                  onClick={handleSaveInlineEdits}
-                  disabled={savingEdits}
-                  className="w-full gap-1.5 bg-red-600 hover:bg-red-700 text-white"
-                >
-                  {savingEdits ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-                  <span>Save Order Changes</span>
-                </Button>
-              )}
             </CardContent>
           </Card>
 
@@ -1030,26 +828,12 @@ export function OrderDetailPage() {
         onConfirm={handleConfirmDispatch}
       />
 
-      {/* Delete Order Confirmation */}
-      <ConfirmDialog
-        open={deleteDialogOpen}
-        onOpenChange={setDeleteDialogOpen}
-        title={`Delete Order #${order.orderNumber}?`}
-        description="This will move the order to WooCommerce Trash and remove it from the active orders list."
-        confirmLabel="Move to Trash"
-        isLoading={deleting}
-        onConfirm={async () => {
-          setDeleting(true);
-          try {
-            await deleteOrder(order.id);
-            toast.success(`Order #${order.orderNumber} moved to trash.`);
-            navigate('/orders');
-          } catch (err) {
-            toast.error(getErrorMessage(err));
-          } finally {
-            setDeleting(false);
-          }
-        }}
+      <WhatsAppConfirmModal
+        open={waModalOpen}
+        onOpenChange={setWaModalOpen}
+        order={order}
+        nextStatus={pendingWaStatus}
+        onConfirm={handleConfirmWhatsApp}
       />
     </div>
   );

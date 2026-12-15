@@ -1,11 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ShoppingCart,
   Search,
   Filter,
   Download,
-  // Eye,
+  Eye,
   // Printer,
   CheckCircle,
   Clock,
@@ -14,8 +14,10 @@ import {
   XCircle,
   ChevronRight,
   X,
-  Edit,
+  ExternalLink,
   Trash2,
+  MoreVertical,
+  MessageSquare,
   // FileText,
   // Loader2,
 } from 'lucide-react';
@@ -26,7 +28,16 @@ import { Badge } from '@/components/ui/badge';
 import { FilterModal } from '@/components/ui/filter-modal';
 // import { InvoiceModal } from '@/components/orders/InvoiceModal';
 import { OrderDetailModal } from '@/components/orders/OrderDetailModal';
+import { WhatsAppConfirmModal } from '@/components/orders/WhatsAppConfirmModal';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { ordersApi } from '@/services/api/endpoints';
 import { getErrorMessage } from '@/utils/errors';
 // import { BulkInvoiceModal } from '@/components/orders/BulkInvoiceModal';
 // import { printInvoice, downloadInvoicePDF, getInvoiceNumber } from '@/utils/invoice';
@@ -72,6 +83,8 @@ export function OrdersListPage() {
   // const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
   const [selectedOrderForModal, setSelectedOrderForModal] = useState<Order | null>(null);
   const [orderModalOpen, setOrderModalOpen] = useState(false);
+  const [waTargetOrder, setWaTargetOrder] = useState<Order | null>(null);
+  const [waModalOpen, setWaModalOpen] = useState(false);
   // const [bulkInvoiceOpen, setBulkInvoiceOpen] = useState(false);
   // const [downloadingOrderId, setDownloadingOrderId] = useState<string | number | null>(null);
   const pageSize = 10;
@@ -190,10 +203,14 @@ export function OrdersListPage() {
     });
   }, [orders, searchTerm, selectedStatus, period, customFrom, customTo]);
 
-  const totalPages = Math.ceil(filteredOrders.length / pageSize);
+  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
   const paginatedOrders = filteredOrders.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize
+    (safePage - 1) * pageSize,
+    safePage * pageSize
   );
 
   const getStatusBadge = (status: OrderStatus) => {
@@ -245,29 +262,18 @@ export function OrdersListPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 truncate">
             Orders
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
-          {/* Moved to GST page (/gst)
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setBulkInvoiceOpen(true)}
-            className="flex-1 sm:flex-none gap-1.5 bg-white text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700"
-          >
-            <FileText className="h-4 w-4" />
-            <span>Bulk Invoices</span>
-          </Button>
-          */}
+        <div className="flex items-center gap-2 shrink-0">
           <Button
             variant="outline"
             size="sm"
             onClick={handleExport}
-            className="flex-1 sm:flex-none gap-1.5 bg-white text-slate-700"
+            className="gap-1.5 bg-white text-slate-700 h-9 px-3"
           >
             <Download className="h-4 w-4" />
             <span>Export</span>
@@ -279,7 +285,7 @@ export function OrdersListPage() {
       <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
         {[
           { key: 'all', label: 'All Orders', count: counts.all },
-          { key: 'processing', label: 'Order Placed', count: counts.processing },
+          { key: 'processing', label: 'Active Orders', count: counts.processing },
           { key: 'in-processing', label: 'Processing', count: counts.inProcessing },
           { key: 'dispatch', label: 'Dispatched', count: counts.dispatch },
           { key: 'out-for-delivery', label: 'Out for Delivery', count: counts.outForDelivery },
@@ -615,14 +621,20 @@ export function OrdersListPage() {
             <>
               {/* Mobile & Tablet Card View (< lg) */}
               <div className="lg:hidden p-3 sm:p-4 space-y-3 bg-slate-50/40">
-                {paginatedOrders.map((order) => (
+                {paginatedOrders.map((order) => {
+                  const isDeleted = Boolean(order.deletedAt);
+                  return (
                   <div
                     key={order.id}
                     onClick={() => {
                       setSelectedOrderForModal(order);
                       setOrderModalOpen(true);
                     }}
-                    className="p-3.5 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm hover:border-slate-300 hover:shadow cursor-pointer transition-all space-y-2.5"
+                    className={`p-3.5 sm:p-4 rounded-xl border border-slate-200/80 shadow-sm transition-all space-y-2.5 cursor-pointer ${
+                      isDeleted
+                        ? 'bg-slate-100/80 opacity-60'
+                        : 'bg-white hover:border-slate-300 hover:shadow'
+                    }`}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
@@ -634,17 +646,20 @@ export function OrdersListPage() {
                           {formatDate(order.dateCreated)}
                         </span>
                       </div>
-                      {getStatusBadge(order.status)}
+                      <div className="flex items-center gap-1.5">
+                        {isDeleted && <Badge variant="destructive">Deleted</Badge>}
+                        {getStatusBadge(order.status)}
+                      </div>
                     </div>
 
-                    <div className="flex items-center justify-between text-xs">
-                      <div>
-                        <span className="font-medium text-slate-800 block">{order.customerName}</span>
-                        <span className="text-[11px] text-slate-400 block truncate max-w-[200px]">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <div className="min-w-0 flex-1">
+                        <span className="font-medium text-slate-800 block truncate">{order.customerName}</span>
+                        <span className="text-[11px] text-slate-400 block truncate">
                           {order.customerEmail}
                         </span>
                       </div>
-                      <div className="text-right">
+                      <div className="text-right shrink-0">
                         <span className="text-sm font-bold text-slate-900 block">
                           {formatCurrency(order.total, order.currency)}
                         </span>
@@ -711,15 +726,26 @@ export function OrdersListPage() {
                         )}
                         */}
                         <span
-                          onClick={() => navigate(`/orders/${order.id}`)}
-                          className="flex items-center gap-0.5 text-red-600 font-medium ml-1 cursor-pointer"
+                          onClick={(e) => {
+                            if (isDeleted) {
+                              e.stopPropagation();
+                              return;
+                            }
+                            navigate(`/orders/${order.id}`);
+                          }}
+                          className={`flex items-center gap-0.5 font-medium ml-1 ${
+                            isDeleted
+                              ? 'text-slate-400 cursor-not-allowed'
+                              : 'text-red-600 cursor-pointer'
+                          }`}
                         >
                           Details <ChevronRight className="h-3 w-3" />
                         </span>
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* Desktop Table View (lg and above) */}
@@ -727,10 +753,9 @@ export function OrdersListPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-24">Order</TableHead>
+                      <TableHead>Customer</TableHead>
                       <TableHead>Date</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead>Customer</TableHead>
                       <TableHead>Items</TableHead>
                       <TableHead>Payment Method</TableHead>
                       <TableHead className="text-right">Total</TableHead>
@@ -739,28 +764,36 @@ export function OrdersListPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {paginatedOrders.map((order) => (
+                    {paginatedOrders.map((order) => {
+                      const isDeleted = Boolean(order.deletedAt);
+                      return (
                       <TableRow
                         key={order.id}
                         onClick={() => {
                           setSelectedOrderForModal(order);
                           setOrderModalOpen(true);
                         }}
-                        className="cursor-pointer hover:bg-slate-50/80 transition-colors"
+                        className={`cursor-pointer transition-colors ${
+                          isDeleted
+                            ? 'bg-slate-100/80 opacity-55 hover:bg-slate-100'
+                            : 'hover:bg-slate-50/80'
+                        }`}
                       >
-                        <TableCell className="font-bold text-slate-900 font-mono">
-                          {order.orderNumber}
-                        </TableCell>
-                        <TableCell className="text-xs text-slate-500">
-                          {formatDate(order.dateCreated)}
-                        </TableCell>
-                        <TableCell>{getStatusBadge(order.status)}</TableCell>
                         <TableCell>
-                          <div className="font-medium text-slate-800 text-xs">
+                          <div className={`font-medium text-xs ${isDeleted ? 'text-slate-500 line-through' : 'text-slate-800'}`}>
                             {order.customerName}
                           </div>
                           <div className="text-[11px] text-slate-400">
                             {order.customerEmail}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-xs text-slate-500">
+                          {formatDate(order.dateCreated)}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1.5">
+                            {getStatusBadge(order.status)}
+                            {isDeleted && <Badge variant="destructive">Deleted</Badge>}
                           </div>
                         </TableCell>
                         <TableCell className="text-xs text-slate-600">
@@ -774,28 +807,58 @@ export function OrdersListPage() {
                           {formatCurrency(order.total, order.currency)}
                         </TableCell>
                         <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex items-center justify-end gap-1">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => navigate(`/orders/${order.id}`)}
-                              className="h-7 w-7 text-slate-500 hover:text-slate-900 hover:bg-slate-100"
-                              title="View / Edit Order"
-                              aria-label="View / Edit Order"
-                            >
-                              <Edit className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => setDeletingOrder(order)}
-                              className="h-7 w-7 text-red-500 hover:text-red-700 hover:bg-red-50"
-                              title="Delete Order"
-                              aria-label="Delete Order"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </div>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                                aria-label="Order actions"
+                              >
+                                <MoreVertical className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-44">
+                              <DropdownMenuItem
+                                onClick={() => {
+                                  setSelectedOrderForModal(order);
+                                  setOrderModalOpen(true);
+                                }}
+                                className="gap-2 text-xs cursor-pointer"
+                              >
+                                <Eye className="h-3.5 w-3.5 text-slate-500" />
+                                <span>View</span>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                disabled={isDeleted}
+                                onClick={() => navigate(`/orders/${order.id}`)}
+                                className="gap-2 text-xs cursor-pointer"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5 text-slate-500" />
+                                <span>View More</span>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                disabled={isDeleted}
+                                onClick={() => {
+                                  setWaTargetOrder(order);
+                                  setWaModalOpen(true);
+                                }}
+                                className="gap-2 text-xs cursor-pointer"
+                              >
+                                <MessageSquare className="h-3.5 w-3.5 text-primary" />
+                                <span>Send WhatsApp</span>
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                disabled={isDeleted}
+                                onClick={() => setDeletingOrder(order)}
+                                className="gap-2 text-xs text-red-600 focus:text-red-700 focus:bg-red-50 cursor-pointer"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                <span>{isDeleted ? 'Deleted' : 'Delete'}</span>
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </TableCell>
                         {/* Invoice column moved to GST page (/gst)
                         <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
@@ -853,7 +916,8 @@ export function OrdersListPage() {
                         </TableCell>
                         */}
                       </TableRow>
-                    ))}
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>
@@ -861,7 +925,7 @@ export function OrdersListPage() {
           )}
 
           <Pagination
-            currentPage={currentPage}
+            currentPage={safePage}
             totalPages={totalPages}
             totalItems={filteredOrders.length}
             pageSize={pageSize}
@@ -885,6 +949,37 @@ export function OrdersListPage() {
         onOpenChange={setOrderModalOpen}
         // onViewInvoice={(order) => handleOpenInvoice(order)}
       />
+
+      {/* Manual WhatsApp Send Modal */}
+      {waTargetOrder && (
+        <WhatsAppConfirmModal
+          open={waModalOpen}
+          onOpenChange={(open) => {
+            setWaModalOpen(open);
+            if (!open) setWaTargetOrder(null);
+          }}
+          order={waTargetOrder}
+          nextStatus={waTargetOrder.status}
+          onConfirm={async (sendWhatsApp, whatsappPhone) => {
+            if (!sendWhatsApp) return;
+            try {
+              const res = await ordersApi.sendWhatsApp(waTargetOrder.id, whatsappPhone);
+              if (res.sent) {
+                toast.success(`WhatsApp message sent for Order #${waTargetOrder.orderNumber}.`);
+              } else {
+                toast.error(
+                  res.configured
+                    ? 'Failed to send WhatsApp message. Check order phone or logs.'
+                    : 'WhatsApp is disabled or Interakt API key is missing.'
+                );
+              }
+            } catch (err) {
+              toast.error(getErrorMessage(err));
+              throw err;
+            }
+          }}
+        />
+      )}
 
       {/* Bulk Date-wise Invoice Modal (moved to GST page /gst)
       <BulkInvoiceModal

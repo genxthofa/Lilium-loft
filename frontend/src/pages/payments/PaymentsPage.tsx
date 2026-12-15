@@ -44,7 +44,9 @@ export function PaymentsPage() {
   // The ledger is built from the real orders the store reported.
   const transactions = useMemo<Transaction[]>(
     () =>
-      orders.map((o) => ({
+      orders
+        .filter((o) => !o.deletedAt)
+        .map((o) => ({
         id: `tx-${o.id}`,
         orderId: o.id,
         orderNumber: o.orderNumber,
@@ -219,16 +221,16 @@ export function PaymentsPage() {
                       {getStatusBadge(tx.status)}
                     </div>
 
-                    <div className="flex items-center justify-between text-xs">
-                      <div>
-                        <span className="font-medium text-slate-800 block">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <div className="min-w-0 flex-1">
+                        <span className="font-medium text-slate-800 block truncate">
                           {tx.customerName}
                         </span>
-                        <span className="text-[11px] text-slate-400 font-mono">
+                        <span className="text-[11px] text-slate-400 font-mono block truncate">
                           Ref: {tx.transactionReference || '—'}
                         </span>
                       </div>
-                      <div className="text-right">
+                      <div className="text-right shrink-0">
                         <span className="font-bold text-slate-900 text-sm block">
                           {formatCurrency(tx.amount, tx.currency)}
                         </span>

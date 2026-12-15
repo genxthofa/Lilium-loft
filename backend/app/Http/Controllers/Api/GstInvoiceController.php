@@ -24,7 +24,20 @@ class GstInvoiceController extends Controller
         $ids = array_values(array_unique(array_map('intval', $validated['order_ids'])));
         $now = now();
 
-        $orders = WooOrder::query()->whereIn('id', $ids)->orderBy('id')->get();
+        $orders = WooOrder::query()
+            ->whereIn('id', $ids)
+            ->whereNotNull('woo_paid_at')
+            ->whereNotIn('status', ['failed', 'cancelled', 'refunded'])
+            ->orderBy('id')
+            ->get();
+
+        if ($orders->isEmpty()) {
+            return response()->json([
+                'message' => 'GST invoices can only be generated for paid orders.',
+            ], 422);
+        }
+
+        $paidIds = $orders->pluck('id')->all();
         $invoiceNumbers = [];
 
         foreach ($orders as $order) {
@@ -32,7 +45,7 @@ class GstInvoiceController extends Controller
         }
 
         WooOrder::query()
-            ->whereIn('id', $ids)
+            ->whereIn('id', $paidIds)
             ->whereNull('gst_invoice_generated_at')
             ->update(['gst_invoice_generated_at' => $now]);
 
@@ -40,7 +53,7 @@ class GstInvoiceController extends Controller
 
         return response()->json([
             'ok' => true,
-            'order_ids' => $ids,
+            'order_ids' => $paidIds,
             'generated_at' => $now->toIso8601String(),
             'invoice_numbers' => $invoiceNumbers,
         ]);
@@ -57,7 +70,7 @@ class GstInvoiceController extends Controller
             'billing_state' => ['nullable', 'string', 'max:120'],
             'billing_postcode' => ['nullable', 'string', 'max:30'],
             'payment_method' => ['nullable', 'string', 'max:100'],
-            'payment_status' => ['nullable', 'in:paid,unpaid'],
+            'payment_status' => ['nullable', 'in:paid'],
             'invoice_date' => ['nullable', 'date'],
             'shipping_total' => ['nullable', 'numeric', 'min:0'],
             'discount_total' => ['nullable', 'numeric', 'min:0'],
@@ -102,7 +115,7 @@ class GstInvoiceController extends Controller
             $discountTotal = round((float) ($validated['discount_total'] ?? 0), 2);
             $grandTotal = max(0, round($itemsSubtotal + $shippingTotal - $discountTotal, 2));
 
-            $isPaid = ($validated['payment_status'] ?? 'paid') === 'paid';
+            $isPaid = true;
             $createdAt = ! empty($validated['invoice_date'])
                 ? Carbon::parse($validated['invoice_date'])->setTimeFrom(now())
                 : now();

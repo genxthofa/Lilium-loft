@@ -2,7 +2,9 @@
 
 namespace App\Services\WhatsApp;
 
-/*  */use App\Models\WooOrder;
+use App\Http\Controllers\Api\WhatsAppSettingsController;
+use App\Models\AppSetting;
+use App\Models\WooOrder;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
@@ -11,7 +13,7 @@ class InteraktService
 {
     public function isConfigured(): bool
     {
-        return (bool) config('services.interakt.enabled')
+        return WhatsAppSettingsController::isWhatsAppEnabled()
             && ! empty(config('services.interakt.api_key'));
     }
 
@@ -42,7 +44,10 @@ class InteraktService
             return false;
         }
 
-        $rawPhones = (string) config('services.interakt.admin_phone', '');
+        $dbPhone = AppSetting::getValue(WhatsAppSettingsController::ADMIN_PHONE_KEY);
+        $rawPhones = $dbPhone !== null && trim($dbPhone) !== ''
+            ? $dbPhone
+            : (string) config('services.interakt.admin_phone', '');
         $phones = array_values(array_filter(array_map('trim', explode(',', $rawPhones))));
         if ($phones === []) {
             Log::debug('Interakt admin notification skipped: INTERAKT_ADMIN_PHONE is not set', [

@@ -185,17 +185,17 @@ export function CouponsListPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+      <div className="flex items-center justify-between gap-2 sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 truncate">
             Coupons & Discounts
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+        <div className="flex items-center gap-2 shrink-0">
           <Button
             onClick={openCreateModal}
             size="sm"
-            className="flex-1 sm:flex-none gap-1.5 bg-red-600 hover:bg-red-700 text-white"
+            className="gap-1.5 bg-red-600 hover:bg-red-700 text-white h-9 px-3"
           >
             <Plus className="h-4 w-4" />
             <span>Create Coupon</span>

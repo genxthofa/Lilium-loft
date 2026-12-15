@@ -45,7 +45,7 @@ class OrderController extends Controller
             'direction' => 'in:asc,desc',
         ]);
 
-        $q = WooOrder::query()
+        $q = WooOrder::withTrashed()
             ->when($request->status, fn ($q, $v) => $q->where('status', $v))
             ->when($request->date_from, fn ($q, $v) => $q->where('woo_created_at', '>=', $v.' 00:00:00'))
             ->when($request->date_to, fn ($q, $v) => $q->where('woo_created_at', '<=', $v.' 23:59:59'))
@@ -77,6 +77,6 @@ class OrderController extends Controller
     )]
     public function show(int $id): JsonResponse
     {
-        return response()->json(WooOrder::with('items.product')->findOrFail($id)->append(WooOrder::DETAIL_ATTRS));
+        return response()->json(WooOrder::withTrashed()->with('items.product')->findOrFail($id)->append(WooOrder::DETAIL_ATTRS));
     }
 }

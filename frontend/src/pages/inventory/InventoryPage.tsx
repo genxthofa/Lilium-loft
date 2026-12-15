@@ -178,18 +178,18 @@ export function InventoryPage() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 truncate">
             Inventory & Stock Control
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+        <div className="flex items-center gap-2 shrink-0">
           <Button
             variant="outline"
             size="sm"
             onClick={handleExport}
-            className="flex-1 sm:flex-none gap-1.5 bg-white text-slate-700"
+            className="gap-1.5 bg-white text-slate-700 h-9 px-3"
           >
             <Download className="h-4 w-4" />
             <span>Export</span>
@@ -531,7 +531,7 @@ export function InventoryPage() {
                         {/* Details */}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-2">
-                            <div>
+                            <div className="min-w-0 flex-1">
                               <h4 className="font-semibold text-sm text-slate-900 line-clamp-1">
                                 {p.name}
                               </h4>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Write;
 
+use App\Http\Controllers\Api\WhatsAppSettingsController;
 use App\Http\Controllers\Controller;
 use App\Models\WooOrder;
 use App\Services\WhatsApp\InteraktService;
@@ -13,6 +14,7 @@ use App\Services\WooCommerce\WooNotConfigured;
 use App\Services\WooCommerce\WooSyncService;
 use App\Services\WooCommerce\WooWriteClient;
 use App\Services\WooCommerce\WooWriter;
+use App\Services\WooCommerce\WriteFailed;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
@@ -53,6 +55,21 @@ class OrderWriteController extends Controller
     public function notes(int $id): JsonResponse
     {
         $order = WooOrder::findOrFail($id);
+        if ($this->isManualOrder($order)) {
+            $notes = [];
+            if (!empty($order->customer_note)) {
+                $notes[] = [
+                    'id' => 1,
+                    'author' => 'admin',
+                    'date_created' => $order->date_created_gmt?->toIso8601String() ?? $order->created_at?->toIso8601String(),
+                    'note' => $order->customer_note,
+                    'customer_note' => true,
+                ];
+            }
+
+            return response()->json($notes);
+        }
+
         $rows = $this->live("orders/{$order->woo_id}/notes", ['order' => 'asc']);
 
         return response()->json(array_map(fn (array $n) => [
@@ -87,6 +104,10 @@ class OrderWriteController extends Controller
     public function refunds(int $id): JsonResponse
     {
         $order = WooOrder::findOrFail($id);
+        if ($this->isManualOrder($order)) {
+            return response()->json([]);
+        }
+
         $rows = $this->live("orders/{$order->woo_id}/refunds");
 
         return response()->json(array_map(fn (array $r) => [
@@ -124,6 +145,8 @@ class OrderWriteController extends Controller
             'status' => 'required|in:'.implode(',', self::STATUSES),
             'courier_name' => 'nullable|string|max:255',
             'tracking_number' => 'nullable|string|max:255',
+            'send_whatsapp' => 'nullable|boolean',
+            'whatsapp_phone' => 'nullable|string|max:30',
         ]);
 
         $isDashboardOnlyStatus = $this->isManualOrder($order)
@@ -153,21 +176,32 @@ class OrderWriteController extends Controller
             $refreshed = $this->refreshed($order);
         }
 
+        $shouldSendWhatsApp = array_key_exists('send_whatsapp', $data) && $data['send_whatsapp'] !== null
+            ? (bool) $data['send_whatsapp']
+            : (WhatsAppSettingsController::getStatusNotificationMode() === 'auto');
+
         \Illuminate\Support\Facades\Log::info('WA[0] status changed from admin, deciding WhatsApp', [
             'order_id' => $refreshed->id,
             'status' => $data['status'],
+            'should_send_whatsapp' => $shouldSendWhatsApp,
         ]);
 
-        if ($data['status'] === 'processing') {
-            app(InteraktService::class)->sendOrderCreated($refreshed);
-        } elseif ($data['status'] === 'in-processing') {
-            app(InteraktService::class)->sendOrderProcessing($refreshed);
-        } elseif ($data['status'] === 'dispatch') {
-            app(InteraktService::class)->sendOrderDispatched($refreshed);
-        } elseif ($data['status'] === 'out-for-delivery') {
-            app(InteraktService::class)->sendOrderOutForDelivery($refreshed);
-        } elseif ($data['status'] === 'completed') {
-            app(InteraktService::class)->sendOrderCompleted($refreshed);
+        if ($shouldSendWhatsApp) {
+            if (! empty($data['whatsapp_phone'])) {
+                $refreshed->billing_phone = trim((string) $data['whatsapp_phone']);
+            }
+
+            if ($data['status'] === 'processing') {
+                app(InteraktService::class)->sendOrderCreated($refreshed);
+            } elseif ($data['status'] === 'in-processing') {
+                app(InteraktService::class)->sendOrderProcessing($refreshed);
+            } elseif ($data['status'] === 'dispatch') {
+                app(InteraktService::class)->sendOrderDispatched($refreshed);
+            } elseif ($data['status'] === 'out-for-delivery') {
+                app(InteraktService::class)->sendOrderOutForDelivery($refreshed);
+            } elseif ($data['status'] === 'completed') {
+                app(InteraktService::class)->sendOrderCompleted($refreshed);
+            }
         }
 
         return response()->json($refreshed);
@@ -289,13 +323,31 @@ class OrderWriteController extends Controller
         $order = WooOrder::findOrFail($id);
 
         if (! $this->isManualOrder($order)) {
-            $this->writer->run('orders', 'delete', $order->woo_id, ['force' => false], $order->attributesToArray(), $request->user(), $request->ip(),
-                fn (WooWriteClient $c) => $c->delete("orders/{$order->woo_id}", false));
+            try {
+                $this->writer->run('orders', 'delete', $order->woo_id, ['force' => false], $order->attributesToArray(), $request->user(), $request->ip(),
+                    fn (WooWriteClient $c) => $c->delete("orders/{$order->woo_id}", false));
+            } catch (WriteFailed $e) {
+                // If already trashed/deleted on WooCommerce (404/410), still soft-delete locally.
+                if (! in_array($e->upstreamStatus, [404, 410], true)) {
+                    throw $e;
+                }
+            }
         }
 
-        $this->writer->mirror(fn () => $this->sync->forget('order', $order->woo_id));
+        $this->writer->mirror(fn () => $order->delete());
 
         return response()->json(null, 204);
+    }
+
+    public function restore(int $id): JsonResponse
+    {
+        $order = WooOrder::onlyTrashed()->findOrFail($id);
+        $order->restore();
+        MirrorVersion::bump('orders');
+
+        return response()->json(
+            $order->fresh()->load('items.product')->append(WooOrder::DETAIL_ATTRS)
+        );
     }
 
     private function isManualOrder(WooOrder $order): bool
@@ -303,9 +355,17 @@ class OrderWriteController extends Controller
         return (int) $order->woo_id >= 9000000000 || ! empty($order->raw['manual_invoice']);
     }
 
-    public function sendWhatsApp(int $id, InteraktService $interakt): JsonResponse
+    public function sendWhatsApp(Request $request, int $id, InteraktService $interakt): JsonResponse
     {
+        $validated = $request->validate([
+            'whatsapp_phone' => ['nullable', 'string', 'max:30'],
+        ]);
+
         $order = WooOrder::with('items')->findOrFail($id);
+
+        if (! empty($validated['whatsapp_phone'])) {
+            $order->billing_phone = trim((string) $validated['whatsapp_phone']);
+        }
 
         \Illuminate\Support\Facades\Log::info('WA[0] manual send requested', [
             'order_id' => $order->id,

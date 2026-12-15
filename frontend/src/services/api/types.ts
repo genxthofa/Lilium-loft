@@ -118,6 +118,7 @@ export interface BackendOrder {
   tracking_number?: string | null;
   dispatched_at?: string | null;
   gst_invoice_generated_at?: string | null;
+  deleted_at?: string | null;
   items?: BackendOrderItem[];
   billing?: BackendAddress;
   shipping?: BackendAddress;

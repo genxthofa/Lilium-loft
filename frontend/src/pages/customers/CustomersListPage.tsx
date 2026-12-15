@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Users,
@@ -138,10 +138,14 @@ export function CustomersListPage() {
     });
   }, [customers, searchTerm, filterActivity]);
 
-  const totalPages = Math.ceil(filteredCustomers.length / pageSize);
+  const totalPages = Math.max(1, Math.ceil(filteredCustomers.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
   const paginatedCustomers = filteredCustomers.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize
+    (safePage - 1) * pageSize,
+    safePage * pageSize
   );
 
   const handleCreateCustomer = async (e: React.FormEvent) => {
@@ -205,17 +209,17 @@ export function CustomersListPage() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+      <div className="flex items-center justify-between gap-2 sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 truncate">
             Customers
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+        <div className="flex items-center gap-2 shrink-0">
           <Button
             onClick={() => setAddModalOpen(true)}
             size="sm"
-            className="flex-1 sm:flex-none gap-1.5 bg-red-600 hover:bg-red-700 text-white"
+            className="gap-1.5 bg-red-600 hover:bg-red-700 text-white h-9 px-3"
           >
             <Plus className="h-4 w-4" />
             <span>Add Customer</span>
@@ -552,7 +556,7 @@ export function CustomersListPage() {
           )}
 
           <Pagination
-            currentPage={currentPage}
+            currentPage={safePage}
             totalPages={totalPages}
             totalItems={filteredCustomers.length}
             pageSize={pageSize}

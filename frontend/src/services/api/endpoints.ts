@@ -215,7 +215,12 @@ export const ordersApi = {
   async setStatus(
     id: number | string,
     status: string,
-    dispatchInfo?: { courierName?: string; trackingNumber?: string }
+    dispatchInfo?: {
+      courierName?: string;
+      trackingNumber?: string;
+      sendWhatsApp?: boolean;
+      whatsappPhone?: string;
+    }
   ): Promise<BackendOrder> {
     return apiClient<BackendOrder>(`/orders/${id}/status`, {
       method: 'PUT',
@@ -223,6 +228,28 @@ export const ordersApi = {
         status,
         ...(dispatchInfo?.courierName ? { courier_name: dispatchInfo.courierName } : {}),
         ...(dispatchInfo?.trackingNumber ? { tracking_number: dispatchInfo.trackingNumber } : {}),
+        ...(dispatchInfo?.sendWhatsApp !== undefined
+          ? { send_whatsapp: dispatchInfo.sendWhatsApp }
+          : {}),
+        ...(dispatchInfo?.whatsappPhone ? { whatsapp_phone: dispatchInfo.whatsappPhone } : {}),
+      }),
+    });
+  },
+
+  async restore(id: number | string): Promise<BackendOrder> {
+    return apiClient<BackendOrder>(`/orders/${id}/restore`, {
+      method: 'POST',
+    });
+  },
+
+  async sendWhatsApp(
+    id: number | string,
+    whatsappPhone?: string
+  ): Promise<{ sent: boolean; configured: boolean }> {
+    return apiClient<{ sent: boolean; configured: boolean }>(`/orders/${id}/whatsapp`, {
+      method: 'POST',
+      body: json({
+        ...(whatsappPhone ? { whatsapp_phone: whatsappPhone } : {}),
       }),
     });
   },
@@ -553,6 +580,35 @@ export const invoiceSettingsApi = {
     return apiClient<InvoiceSettings>('/invoice-settings', {
       method: 'PUT',
       body: JSON.stringify({ next_invoice_number: nextInvoiceNumber }),
+    });
+  },
+};
+
+// ----------------- WhatsApp Settings -----------------
+export type WhatsAppStatusMode = 'auto' | 'ask';
+
+export interface WhatsAppSettings {
+  enabled: boolean;
+  status_notification_mode: WhatsAppStatusMode;
+  admin_phone: string;
+  env_admin_phone: string;
+  effective_admin_phone: string;
+  configured: boolean;
+}
+
+export const whatsappSettingsApi = {
+  async get(): Promise<WhatsAppSettings> {
+    return apiClient<WhatsAppSettings>('/whatsapp-settings');
+  },
+
+  async update(payload: {
+    enabled?: boolean;
+    status_notification_mode?: WhatsAppStatusMode;
+    admin_phone?: string;
+  }): Promise<WhatsAppSettings> {
+    return apiClient<WhatsAppSettings>('/whatsapp-settings', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
     });
   },
 };

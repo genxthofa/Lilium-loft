@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\SyncController;
 use App\Http\Controllers\Api\ShippingController;
 use App\Http\Controllers\Api\WebhookController;
+use App\Http\Controllers\Api\WhatsAppSettingsController;
 use App\Http\Controllers\Api\WriteSettingController;
 use App\Http\Controllers\Api\Write\CategoryWriteController;
 use App\Http\Controllers\Api\Write\CouponWriteController;
@@ -48,6 +49,7 @@ Route::prefix('v1')->group(function () {
         Route::get('sync/status', [DashboardController::class, 'syncStatus']);
         Route::get('write-settings', [WriteSettingController::class, 'index']);
         Route::get('invoice-settings', [InvoiceSettingsController::class, 'index']);
+        Route::get('whatsapp-settings', [WhatsAppSettingsController::class, 'index']);
 
         Route::get('orders', [OrderController::class, 'index']);
         Route::get('orders/{id}', [OrderController::class, 'show'])->whereNumber('id');
@@ -93,6 +95,7 @@ Route::prefix('v1')->group(function () {
     // Flipping the write switches themselves: needs can_write (checked in the controller), not a write switch.
     Route::put('write-settings/{key}', [WriteSettingController::class, 'update'])->middleware(['auth:api', 'throttle:30,1,api-write-settings']);
     Route::put('invoice-settings', [InvoiceSettingsController::class, 'update'])->middleware(['auth:api', 'throttle:30,1,api-write-settings']);
+    Route::put('whatsapp-settings', [WhatsAppSettingsController::class, 'update'])->middleware(['auth:api', 'throttle:30,1,api-write-settings']);
     Route::post('gst/generate', [GstInvoiceController::class, 'markGenerated'])->middleware(['auth:api', 'throttle:60,1,api-write']);
     Route::post('gst/create', [GstInvoiceController::class, 'createManual'])->middleware(['auth:api', 'throttle:60,1,api-write']);
 
@@ -107,6 +110,7 @@ Route::prefix('v1')->group(function () {
 
         Route::match(['put', 'patch'], 'orders/{id}', [OrderWriteController::class, 'update'])->whereNumber('id')->middleware('woo.write:orders.update');
         Route::delete('orders/{id}', [OrderWriteController::class, 'destroy'])->whereNumber('id')->middleware('woo.write:orders.update');
+        Route::post('orders/{id}/restore', [OrderWriteController::class, 'restore'])->whereNumber('id')->middleware('woo.write:orders.update');
         Route::put('orders/{id}/status', [OrderWriteController::class, 'status'])->whereNumber('id')->middleware('woo.write:orders.update');
         Route::post('orders/{id}/whatsapp', [OrderWriteController::class, 'sendWhatsApp'])->whereNumber('id')->middleware('woo.write:orders.update');
         Route::post('orders/{id}/notes', [OrderWriteController::class, 'addNote'])->whereNumber('id')->middleware('woo.write:orders.note');

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Dialog,
@@ -7,7 +7,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import {
   ExternalLink,
   FileText,
@@ -17,15 +16,31 @@ import {
   CreditCard,
   Calendar,
   Truck,
-  MessageCircle,
-  Edit,
 } from 'lucide-react';
-import { Order } from '@/types';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Order, OrderStatus } from '@/types';
 import { formatCurrency, formatDateTime } from '@/utils/formatters';
-import { useProductStore, useUIStore } from '@/store';
+import { useOrderStore, useProductStore, useUIStore } from '@/store';
+import { whatsappSettingsApi } from '@/services/api/endpoints';
+import { getErrorMessage } from '@/utils/errors';
 import { InvoiceModal } from './InvoiceModal';
-import { shareOrderOnWhatsApp } from '@/utils/whatsapp';
+import { DispatchModal } from './DispatchModal';
+import { WhatsAppConfirmModal } from './WhatsAppConfirmModal';
 import { toast } from 'sonner';
+
+const WA_TRIGGER_STATUSES: OrderStatus[] = [
+  'processing',
+  'in-processing',
+  'dispatch',
+  'out-for-delivery',
+  'completed',
+];
 
 interface OrderDetailModalProps {
   order: Order | null;
@@ -35,46 +50,112 @@ interface OrderDetailModalProps {
 }
 
 export function OrderDetailModal({
-  order,
+  order: orderProp,
   open,
   onOpenChange,
   onViewInvoice,
 }: OrderDetailModalProps) {
   const navigate = useNavigate();
   const products = useProductStore((s) => s.products);
+  const liveOrder = useOrderStore((s) =>
+    orderProp ? s.orders.find((o) => String(o.id) === String(orderProp.id)) : undefined
+  );
+  const updateOrderStatus = useOrderStore((s) => s.updateOrderStatus);
   const { generateInvoice } = useUIStore();
   const [customerInvoiceOpen, setCustomerInvoiceOpen] = useState(false);
+  const [dispatchModalOpen, setDispatchModalOpen] = useState(false);
+  const [waModalOpen, setWaModalOpen] = useState(false);
+  const [pendingWaStatus, setPendingWaStatus] = useState<OrderStatus | null>(null);
+  const [pendingDispatch, setPendingDispatch] = useState<{
+    courierName: string;
+    trackingNumber: string;
+  } | null>(null);
+  const [askWhatsApp, setAskWhatsApp] = useState<boolean | null>(null);
 
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    whatsappSettingsApi
+      .get()
+      .then((s) => {
+        if (active) setAskWhatsApp(Boolean(s.enabled && s.status_notification_mode === 'ask'));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [open]);
+
+  const order = liveOrder ?? orderProp;
   if (!order) return null;
 
-  const isGenerated = Boolean(order.gstInvoiceGeneratedAt);
+  const shouldAskWhatsApp = async (): Promise<boolean> => {
+    if (askWhatsApp !== null) return askWhatsApp;
+    const settings = await whatsappSettingsApi.get().catch(() => null);
+    const result = Boolean(settings?.enabled && settings?.status_notification_mode === 'ask');
+    setAskWhatsApp(result);
+    return result;
+  };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'completed':
-        return <Badge variant="success">Delivered</Badge>;
-      case 'processing':
-        return <Badge variant="info">Order Placed</Badge>;
-      case 'in-processing':
-        return <Badge variant="info">Processing</Badge>;
-      case 'dispatch':
-        return <Badge variant="purple">Dispatched</Badge>;
-      case 'out-for-delivery':
-        return <Badge variant="warning">Out for Delivery</Badge>;
-      case 'on-hold':
-        return <Badge variant="warning">On-Hold</Badge>;
-      case 'pending':
-        return <Badge variant="outline">Pending</Badge>;
-      case 'refunded':
-        return <Badge variant="secondary">Refunded</Badge>;
-      case 'cancelled':
-        return <Badge variant="destructive">Cancelled</Badge>;
-      case 'failed':
-        return <Badge variant="destructive">Failed</Badge>;
-      default:
-        return <Badge variant="outline" className="capitalize">{status}</Badge>;
+  const handleStatusChange = async (newStatus: OrderStatus) => {
+    if (newStatus === order.status) return;
+    if (newStatus === 'dispatch') {
+      setDispatchModalOpen(true);
+      return;
+    }
+    if (WA_TRIGGER_STATUSES.includes(newStatus) && (await shouldAskWhatsApp())) {
+      setPendingDispatch(null);
+      setPendingWaStatus(newStatus);
+      setWaModalOpen(true);
+      return;
+    }
+    try {
+      await updateOrderStatus(order.id, newStatus);
+      toast.success(`Order #${order.orderNumber} status updated to ${newStatus}`);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
     }
   };
+
+  const handleConfirmDispatch = async (courierName: string, trackingNumber: string) => {
+    if (await shouldAskWhatsApp()) {
+      setPendingDispatch({ courierName, trackingNumber });
+      setPendingWaStatus('dispatch');
+      setWaModalOpen(true);
+      return;
+    }
+    try {
+      await updateOrderStatus(order.id, 'dispatch', {
+        courierName,
+        trackingNumber,
+      });
+      toast.success(`Order #${order.orderNumber} marked as Dispatched.`);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+      throw err;
+    }
+  };
+
+  const handleConfirmWhatsApp = async (sendWhatsApp: boolean, whatsappPhone?: string) => {
+    if (!pendingWaStatus) return;
+    try {
+      await updateOrderStatus(order.id, pendingWaStatus, {
+        ...(pendingDispatch ?? {}),
+        sendWhatsApp,
+        whatsappPhone,
+      });
+      toast.success(
+        sendWhatsApp
+          ? `Order #${order.orderNumber} updated & WhatsApp sent.`
+          : `Order #${order.orderNumber} updated (WhatsApp skipped).`
+      );
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+      throw err;
+    }
+  };
+
+  const isGenerated = Boolean(order.gstInvoiceGeneratedAt);
 
   const getProductImage = (item: any) => {
     if (item.image) return item.image;
@@ -128,16 +209,38 @@ export function OrderDetailModal({
                 </div>
               </div>
             </div>
-            <div>{getStatusBadge(order.status)}</div>
+            <div>
+              <Select
+                value={order.status}
+                disabled={Boolean(order.deletedAt)}
+                onValueChange={(v) => handleStatusChange(v as OrderStatus)}
+              >
+                <SelectTrigger className="w-[150px] h-8 bg-white text-xs font-medium">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="processing">Order Placed</SelectItem>
+                  <SelectItem value="in-processing">Processing</SelectItem>
+                  <SelectItem value="dispatch">Dispatched</SelectItem>
+                  <SelectItem value="out-for-delivery">Out for Delivery</SelectItem>
+                  <SelectItem value="completed">Delivered</SelectItem>
+                  <SelectItem value="on-hold">On-Hold</SelectItem>
+                  <SelectItem value="pending">Pending Payment</SelectItem>
+                  <SelectItem value="cancelled">Cancelled</SelectItem>
+                  <SelectItem value="refunded">Refunded</SelectItem>
+                  <SelectItem value="failed">Failed</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </DialogHeader>
 
-        {/* Customer & Shipping Summary */}
+        {/* Billing Details & Shipping Details Summary */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 py-1">
           <div className="p-3 bg-slate-50/80 rounded-xl border border-slate-100 space-y-1">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
               <User className="h-3.5 w-3.5 text-slate-500" />
-              <span>Customer</span>
+              <span>Billing Details</span>
             </div>
             <p className="text-sm font-semibold text-slate-900">{order.customerName || 'Guest'}</p>
             <p className="text-xs text-slate-600">{order.customerEmail || 'No email provided'}</p>
@@ -149,7 +252,7 @@ export function OrderDetailModal({
           <div className="p-3 bg-slate-50/80 rounded-xl border border-slate-100 space-y-1">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
               <MapPin className="h-3.5 w-3.5 text-slate-500" />
-              <span>Shipping To</span>
+              <span>Shipping Details</span>
             </div>
             <p className="text-sm font-semibold text-slate-900">{shipName}</p>
             <p className="text-xs text-slate-600 line-clamp-2">{shipAddress || 'No address provided'}</p>
@@ -278,23 +381,6 @@ export function OrderDetailModal({
               <FileText className="h-3.5 w-3.5 text-red-600" />
               <span>Customer Invoice</span>
             </Button>
-
-            <Button
-              type="button"
-              size="sm"
-              onClick={async () => {
-                try {
-                  await shareOrderOnWhatsApp(order);
-                  toast.success('Customer invoice downloaded & WhatsApp opened!');
-                } catch {
-                  toast.error('Failed to share on WhatsApp');
-                }
-              }}
-              className="gap-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
-            >
-              <MessageCircle className="h-3.5 w-3.5" />
-              <span>WhatsApp</span>
-            </Button>
           </div>
           <div className="flex items-center gap-2">
             <Button
@@ -309,14 +395,15 @@ export function OrderDetailModal({
             <Button
               type="button"
               size="sm"
+              disabled={Boolean(order.deletedAt)}
               onClick={() => {
                 onOpenChange(false);
                 navigate(`/orders/${order.id}`);
               }}
-              className="gap-1.5 text-xs bg-red-600 hover:bg-red-700 text-white"
+              className="gap-1.5 text-xs bg-red-600 hover:bg-red-700 text-white disabled:opacity-40"
             >
-              <Edit className="h-3.5 w-3.5" />
-              <span>Edit</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span>View More</span>
             </Button>
           </div>
         </div>
@@ -328,6 +415,23 @@ export function OrderDetailModal({
       open={customerInvoiceOpen}
       onOpenChange={setCustomerInvoiceOpen}
       variant="customer"
+    />
+
+    <DispatchModal
+      open={dispatchModalOpen}
+      onOpenChange={setDispatchModalOpen}
+      orderNumber={order.orderNumber}
+      initialCourierName={order.courierName}
+      initialTrackingNumber={order.trackingNumber}
+      onConfirm={handleConfirmDispatch}
+    />
+
+    <WhatsAppConfirmModal
+      open={waModalOpen}
+      onOpenChange={setWaModalOpen}
+      order={order}
+      nextStatus={pendingWaStatus}
+      onConfirm={handleConfirmWhatsApp}
     />
     </>
   );

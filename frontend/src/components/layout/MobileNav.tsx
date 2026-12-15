@@ -46,7 +46,7 @@ export function MobileNav() {
   const navItems = [
     { title: 'Dashboard', href: '/', icon: LayoutDashboard },
     {
-      title: 'Products',
+      title: 'Products Management',
       href: '/products',
       icon: Package,
       subItems: [
@@ -57,13 +57,13 @@ export function MobileNav() {
       ],
     },
     {
-      title: 'Orders',
+      title: 'Website Orders',
       href: '/orders',
       icon: ShoppingCart,
       badge: recentOrdersCount > 0 ? recentOrdersCount : undefined,
     },
-    { title: 'GST', href: '/gst', icon: Receipt },
-    { title: 'Inventory', href: '/inventory', icon: Boxes },
+    { title: 'GST Invoice', href: '/gst', icon: Receipt },
+    { title: 'Inventory Management', href: '/inventory', icon: Boxes },
     { title: 'Reports', href: '/reports', icon: BarChart3 },
     // { title: 'Shipping', href: '/shipping', icon: Truck },
     { title: 'Transactions', href: '/transactions', icon: CreditCard },

@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { TopHeader } from './TopHeader';
 import { MobileNav } from './MobileNav';
+import { BottomTabNav } from './BottomTabNav';
 import { SearchModal } from './SearchModal';
 import { LoadingScreen } from '@/components/ui/LoadingScreen';
 import { useLiveUpdates } from '@/hooks/useLiveUpdates';
@@ -36,11 +37,14 @@ export function MainLayout() {
 
         {/* Scrollable Content Body */}
         <main className="flex-1 overflow-y-auto overflow-x-hidden">
-          <div className="px-3 sm:px-6 lg:px-8 py-4 sm:py-6 w-full max-w-[1680px]">
+          <div className="px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-20 lg:pb-6 w-full max-w-[1680px]">
             <Outlet key={currency} />
           </div>
         </main>
       </div>
+
+      {/* Mobile & Tablet Bottom Tab Navigation */}
+      <BottomTabNav />
     </div>
   );
 }

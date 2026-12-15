@@ -149,17 +149,17 @@ export function ReportsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+      <div className="flex items-center justify-between gap-2 sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 truncate">
             Analytics & Reports
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <Select value={period} onValueChange={setPeriod}>
-            <SelectTrigger className="flex-1 sm:w-44 bg-white">
-              <Calendar className="h-4 w-4 mr-2 text-slate-400" />
+            <SelectTrigger className="w-28 sm:w-44 bg-white h-8 sm:h-9 text-xs sm:text-sm px-2 sm:px-3">
+              <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 sm:mr-2 text-slate-400 shrink-0" />
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -174,10 +174,10 @@ export function ReportsPage() {
             onClick={handleExportCurrentReport}
             variant="outline"
             size="sm"
-            className="flex-1 sm:flex-none gap-1.5 bg-white text-slate-700"
+            className="gap-1.5 bg-white text-slate-700 h-8 sm:h-9 px-2.5 sm:px-3 text-xs sm:text-sm shrink-0"
           >
-            <Download className="h-4 w-4" />
-            <span>Export</span>
+            <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span className="hidden sm:inline">Export</span>
           </Button>
         </div>
       </div>

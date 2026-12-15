@@ -301,7 +301,7 @@ export function CreateInvoiceModal({
   const [billingPostcode, setBillingPostcode] = useState('');
   const [invoiceDate, setInvoiceDate] = useState(getTodayInput());
   const [paymentMethod, setPaymentMethod] = useState('Cash');
-  const [paymentStatus, setPaymentStatus] = useState<'paid' | 'unpaid'>('paid');
+  const [paymentStatus, setPaymentStatus] = useState<'paid'>('paid');
   const [shippingTotal, setShippingTotal] = useState('0');
   const [discountTotal, setDiscountTotal] = useState('0');
   const [notes, setNotes] = useState('');
@@ -772,14 +772,14 @@ export function CreateInvoiceModal({
                   <label className="font-medium text-slate-700 block">Payment Status</label>
                   <Select
                     value={paymentStatus}
-                    onValueChange={(v) => setPaymentStatus(v as 'paid' | 'unpaid')}
+                    onValueChange={() => setPaymentStatus('paid')}
+                    disabled
                   >
-                    <SelectTrigger className="h-9 text-xs">
+                    <SelectTrigger className="h-9 text-xs bg-slate-50">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="paid">Paid</SelectItem>
-                      <SelectItem value="unpaid">Unpaid</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

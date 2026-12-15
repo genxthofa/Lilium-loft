@@ -80,9 +80,15 @@ export function GstPage() {
     const before: Order[] = [];
     const after: Order[] = [];
     for (const o of orders) {
+      if (o.deletedAt) continue;
       if (Boolean(o.gstInvoiceGeneratedAt)) {
         after.push(o);
-      } else {
+      } else if (
+        Boolean(o.datePaid) &&
+        o.status !== 'failed' &&
+        o.status !== 'cancelled' &&
+        o.status !== 'refunded'
+      ) {
         before.push(o);
       }
     }
@@ -253,20 +259,20 @@ export function GstPage() {
   return (
     <div className="space-y-5">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2.5">
-            <span className="h-9 w-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center border border-red-100 shrink-0">
-              <Receipt className="h-5 w-5" />
+      <div className="flex items-center justify-between gap-2 sm:gap-3">
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2 sm:gap-2.5">
+            <span className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center border border-red-100 shrink-0">
+              <Receipt className="h-4 w-4 sm:h-5 sm:w-5" />
             </span>
-            <span>GST Invoices</span>
+            <span className="truncate">GST Invoices</span>
           </h1>
         </div>
 
         <Button
           size="sm"
           onClick={() => setCreateModalOpen(true)}
-          className="gap-1.5 bg-red-600 hover:bg-red-700 text-white shadow-xs w-full sm:w-auto"
+          className="gap-1.5 bg-red-600 hover:bg-red-700 text-white shadow-xs shrink-0 h-9 px-3 text-xs sm:text-sm"
         >
           <Plus className="h-4 w-4" />
           <span>Create Invoice</span>
@@ -278,17 +284,17 @@ export function GstPage() {
         {/* Left Column: Before Generate Orders */}
         <Card className="border-slate-200/90 shadow-xs overflow-hidden">
           <CardHeader className="pb-3.5 bg-slate-50/60 border-b border-slate-100 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-lg bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center shrink-0">
-                  <Clock className="h-4 w-4" />
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center shrink-0">
+                  <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <CardTitle className="text-base font-bold text-slate-900">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                    <CardTitle className="text-sm sm:text-base font-bold text-slate-900 truncate">
                       Before Generate Orders
                     </CardTitle>
-                    <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+                    <span className="px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-bold bg-amber-100 text-amber-800 shrink-0">
                       {beforeOrders.length}
                     </span>
                   </div>
@@ -299,7 +305,7 @@ export function GstPage() {
                 size="sm"
                 onClick={handleBulkGenerate}
                 disabled={bulkGenerating || selectedBeforeIds.length === 0}
-                className="gap-1.5 bg-red-600 hover:bg-red-700 text-white shadow-xs"
+                className="gap-1.5 bg-red-600 hover:bg-red-700 text-white shadow-xs shrink-0 h-8 px-2.5 sm:px-3 text-xs"
               >
                 {bulkGenerating ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -373,11 +379,11 @@ export function GstPage() {
                     <div
                       key={order.id}
                       onClick={() => toggleBeforeId(String(order.id))}
-                      className={`p-3.5 sm:px-4 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+                      className={`p-3.5 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 cursor-pointer transition-colors ${
                         isChecked ? 'bg-red-50/60' : 'hover:bg-slate-50/80'
                       }`}
                     >
-                      <div className="flex items-start gap-3 min-w-0">
+                      <div className="flex items-start gap-3 min-w-0 flex-1">
                         <input
                           type="checkbox"
                           checked={isChecked}
@@ -388,7 +394,7 @@ export function GstPage() {
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-mono font-bold text-sm text-slate-900">
-                              #{order.orderNumber}
+                              {order.orderNumber}
                             </span>
                             {order.invoiceNumber && (
                               <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
@@ -408,7 +414,7 @@ export function GstPage() {
                       </div>
 
                       <div
-                        className="flex items-center gap-3 shrink-0"
+                        className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pl-7 sm:pl-0 w-full sm:w-auto"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <span className="text-sm font-bold text-slate-900 tabular-nums">
@@ -435,17 +441,17 @@ export function GstPage() {
         {/* Right Column: After Generate Orders */}
         <Card className="border-slate-200/90 shadow-xs overflow-hidden">
           <CardHeader className="pb-3.5 bg-slate-50/60 border-b border-slate-100 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
-                  <CheckCircle2 className="h-4 w-4" />
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <CardTitle className="text-base font-bold text-slate-900">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                    <CardTitle className="text-sm sm:text-base font-bold text-slate-900 truncate">
                       After Generate Orders
                     </CardTitle>
-                    <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                    <span className="px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-bold bg-emerald-100 text-emerald-800 shrink-0">
                       {afterOrders.length}
                     </span>
                   </div>
@@ -457,7 +463,7 @@ export function GstPage() {
                 size="sm"
                 onClick={handleBulkDownloadGenerated}
                 disabled={bulkDownloading || selectedAfterIds.length === 0}
-                className="gap-1.5 bg-white border-slate-200 text-slate-700 hover:bg-slate-50 shadow-xs"
+                className="gap-1.5 bg-white border-slate-200 text-slate-700 hover:bg-slate-50 shadow-xs shrink-0 h-8 px-2.5 sm:px-3 text-xs"
               >
                 {bulkDownloading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -532,11 +538,11 @@ export function GstPage() {
                     <div
                       key={order.id}
                       onClick={() => toggleAfterId(String(order.id))}
-                      className={`p-3.5 sm:px-4 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+                      className={`p-3.5 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 cursor-pointer transition-colors ${
                         isChecked ? 'bg-red-50/60' : 'hover:bg-slate-50/80'
                       }`}
                     >
-                      <div className="flex items-start gap-3 min-w-0">
+                      <div className="flex items-start gap-3 min-w-0 flex-1">
                         <input
                           type="checkbox"
                           checked={isChecked}
@@ -564,7 +570,7 @@ export function GstPage() {
                       </div>
 
                       <div
-                        className="flex items-center gap-1.5 shrink-0"
+                        className="flex items-center justify-end gap-1.5 shrink-0 pl-7 sm:pl-0 w-full sm:w-auto"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <Button

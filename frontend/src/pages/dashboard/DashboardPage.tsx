@@ -138,71 +138,71 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       {/* Header bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 truncate">
             Store Overview
           </h1>
+          <div className="flex items-center gap-2 shrink-0">
+            <Select
+              value={selectedPeriod}
+              onValueChange={(v) => {
+                setSelectedPeriod(v);
+                if (v !== 'custom') {
+                  refreshDashboard(v === 'all' ? 'all' : Number(v));
+                }
+              }}
+            >
+              <SelectTrigger className="w-36 sm:w-44 bg-white h-9 text-xs sm:text-sm">
+                <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2 text-slate-400 shrink-0" />
+                <SelectValue placeholder="Period" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Time</SelectItem>
+                <SelectItem value="1">Today</SelectItem>
+                <SelectItem value="7">Last 7 Days</SelectItem>
+                <SelectItem value="30">Last 30 Days</SelectItem>
+                <SelectItem value="90">Last 90 Days</SelectItem>
+                <SelectItem value="custom">Custom Range</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <Select
-            value={selectedPeriod}
-            onValueChange={(v) => {
-              setSelectedPeriod(v);
-              if (v !== 'custom') {
-                refreshDashboard(v === 'all' ? 'all' : Number(v));
-              }
-            }}
-          >
-            <SelectTrigger className="w-full sm:w-44 bg-white">
-              <Calendar className="h-4 w-4 mr-2 text-slate-400" />
-              <SelectValue placeholder="Period" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Time</SelectItem>
-              <SelectItem value="1">Today</SelectItem>
-              <SelectItem value="7">Last 7 Days</SelectItem>
-              <SelectItem value="30">Last 30 Days</SelectItem>
-              <SelectItem value="90">Last 90 Days</SelectItem>
-              <SelectItem value="custom">Custom Range</SelectItem>
-            </SelectContent>
-          </Select>
 
-          {selectedPeriod === 'custom' && (
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 w-full sm:w-auto bg-white p-1 rounded-lg border border-slate-200 shadow-sm">
-              <Input
-                type="date"
-                value={customFrom}
-                onChange={(e) => setCustomFrom(e.target.value)}
-                className="h-8 text-xs w-full sm:w-36 border-slate-200 bg-slate-50/50"
-                placeholder="Start Date"
-                title="Start Date"
-              />
-              <span className="text-slate-400 text-xs px-0.5">to</span>
-              <Input
-                type="date"
-                value={customTo}
-                onChange={(e) => setCustomTo(e.target.value)}
-                className="h-8 text-xs w-full sm:w-36 border-slate-200 bg-slate-50/50"
-                placeholder="End Date"
-                title="End Date"
-              />
-              <Button
-                size="sm"
-                variant="default"
-                disabled={!customFrom}
-                onClick={() => {
-                  if (customFrom) {
-                    refreshDashboard({ date_from: customFrom, date_to: customTo || customFrom });
-                  }
-                }}
-                className="h-8 px-3 text-xs bg-red-600 hover:bg-red-700 text-white shrink-0"
-              >
-                Apply
-              </Button>
-            </div>
-          )}
-        </div>
+        {selectedPeriod === 'custom' && (
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 w-full sm:w-auto sm:self-end bg-white p-1.5 rounded-lg border border-slate-200 shadow-sm">
+            <Input
+              type="date"
+              value={customFrom}
+              onChange={(e) => setCustomFrom(e.target.value)}
+              className="h-8 text-xs flex-1 sm:w-36 border-slate-200 bg-slate-50/50"
+              placeholder="Start Date"
+              title="Start Date"
+            />
+            <span className="text-slate-400 text-xs px-0.5">to</span>
+            <Input
+              type="date"
+              value={customTo}
+              onChange={(e) => setCustomTo(e.target.value)}
+              className="h-8 text-xs flex-1 sm:w-36 border-slate-200 bg-slate-50/50"
+              placeholder="End Date"
+              title="End Date"
+            />
+            <Button
+              size="sm"
+              variant="default"
+              disabled={!customFrom}
+              onClick={() => {
+                if (customFrom) {
+                  refreshDashboard({ date_from: customFrom, date_to: customTo || customFrom });
+                }
+              }}
+              className="h-8 px-3 text-xs bg-red-600 hover:bg-red-700 text-white shrink-0"
+            >
+              Apply
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* KPI Stats Cards */}
@@ -495,10 +495,10 @@ export function DashboardPage() {
           </CardHeader>
           <CardContent className="p-0">
             <div className="divide-y divide-slate-100">
-              {orders.length === 0 && (
+              {orders.filter((o) => !o.deletedAt).length === 0 && (
                 <div className="p-8 text-center text-xs text-slate-400">No orders yet.</div>
               )}
-              {orders.slice(0, 5).map((order) => (
+              {orders.filter((o) => !o.deletedAt).slice(0, 5).map((order) => (
                 <div
                   key={order.id}
                   onClick={() => navigate(`/orders/${order.id}`)}

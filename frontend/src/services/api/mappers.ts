@@ -172,6 +172,7 @@ export function mapBackendOrder(o: BackendOrder): Order {
     trackingNumber: o.tracking_number ?? undefined,
     dispatchedAt: o.dispatched_at ?? undefined,
     gstInvoiceGeneratedAt: o.gst_invoice_generated_at ?? undefined,
+    deletedAt: o.deleted_at ?? undefined,
     // The customer's own checkout note comes with the order; the rest are loaded on the detail page.
     notes: o.customer_note
       ? [

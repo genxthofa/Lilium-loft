@@ -88,7 +88,7 @@ export function Sidebar() {
       icon: LayoutDashboard,
     },
     {
-      title: 'Products',
+      title: 'Products Management',
       href: '/products',
       icon: Package,
       subItems: [
@@ -99,18 +99,18 @@ export function Sidebar() {
       ],
     },
     {
-      title: 'Orders',
+      title: 'Website Orders',
       href: '/orders',
       icon: ShoppingCart,
       badge: recentOrdersCount > 0 ? recentOrdersCount : undefined,
     },
     {
-      title: 'GST',
+      title: 'GST Invoice',
       href: '/gst',
       icon: Receipt,
     },
     {
-      title: 'Inventory',
+      title: 'Inventory Management',
       href: '/inventory',
       icon: Boxes,
     },
