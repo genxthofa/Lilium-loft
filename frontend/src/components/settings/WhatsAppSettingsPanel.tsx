@@ -159,8 +159,8 @@ export function WhatsAppSettingsPanel() {
           </div>
         </div>
 
-        {/* Admin WhatsApp Number */}
-        <div className="space-y-2 max-w-xl pt-2 border-t border-slate-100">
+        {/* Admin WhatsApp Number (hidden for now) */}
+        <div className="hidden space-y-2 max-w-xl pt-2 border-t border-slate-100">
           <label htmlFor="admin-whatsapp-phone" className="text-xs font-semibold text-slate-800 block">
             Admin WhatsApp Number(s)
           </label>

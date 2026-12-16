@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ExternalLink, Search, X } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -129,74 +129,68 @@ export function PaymentsPage() {
   };
 
   return (
-    <div className="space-y-6 w-full pb-12">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-            Transactions
-          </h1>
+    <div className="space-y-4 sm:space-y-6 w-full pb-12">
+      {/* Sticky Header + Search & Status Filters */}
+      <div className="sticky top-0 z-10 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 -mt-4 sm:-mt-6 pt-4 sm:pt-6 pb-2.5 bg-slate-50/95 backdrop-blur-sm space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 truncate">
+              Transactions ({filteredTransactions.length})
+            </h1>
+          </div>
+          <div className="relative w-44 sm:w-72 shrink-0">
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Input
+              placeholder="Search order #, ref..."
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="pl-9 pr-8 h-9 text-xs sm:text-sm bg-white"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setCurrentPage(1);
+                }}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Status Filter Pills */}
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
+          {STATUS_FILTERS.map((filter) => {
+            const active = statusFilter === filter.value;
+            return (
+              <button
+                key={filter.value}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(filter.value);
+                  setCurrentPage(1);
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors border shrink-0 ${
+                  active
+                    ? 'bg-red-600 text-white border-red-600 shadow-xs'
+                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900'
+                }`}
+              >
+                {filter.label} ({statusCounts[filter.value]})
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* Transactions Card */}
       <Card>
-        <CardHeader className="pb-3 border-b border-slate-100 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <CardTitle className="text-base font-semibold">
-              Transactions ({filteredTransactions.length})
-            </CardTitle>
-
-            <div className="relative w-full sm:w-72">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <Input
-                placeholder="Search order #, customer, ref..."
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="pl-9 pr-8 h-9 text-xs sm:text-sm bg-white"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setCurrentPage(1);
-                  }}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Status Filter Pills */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {STATUS_FILTERS.map((filter) => {
-              const active = statusFilter === filter.value;
-              return (
-                <button
-                  key={filter.value}
-                  type="button"
-                  onClick={() => {
-                    setStatusFilter(filter.value);
-                    setCurrentPage(1);
-                  }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border ${
-                    active
-                      ? 'bg-red-600 text-white border-red-600 shadow-xs'
-                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900'
-                  }`}
-                >
-                  {filter.label} ({statusCounts[filter.value]})
-                </button>
-              );
-            })}
-          </div>
-        </CardHeader>
         <CardContent className="p-0">
           {filteredTransactions.length === 0 ? (
             <div className="text-center text-xs text-slate-400 py-8">

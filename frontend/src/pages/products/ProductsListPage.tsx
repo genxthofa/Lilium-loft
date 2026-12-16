@@ -183,7 +183,8 @@ export function ProductsListPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="sticky top-0 z-10 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 -mt-4 sm:-mt-6 pt-4 sm:pt-6 pb-2 bg-slate-50/95 backdrop-blur-sm space-y-4">
       {/* Page Header */}
       <div className="flex items-center justify-between gap-2 sm:gap-4">
         <div className="min-w-0">
@@ -408,6 +409,7 @@ export function ProductsListPage() {
           </div>
         </CardContent>
       </Card>
+      </div>
 
       {/* Mobile/Tablet Filter Modal */}
       <FilterModal

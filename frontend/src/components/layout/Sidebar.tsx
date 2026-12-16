@@ -23,7 +23,6 @@ import {
   ShieldCheck,
   Trash2,
   Receipt,
-  Bell,
 } from 'lucide-react';
 import { useUIStore, useBackendSyncStore, useOrderStore } from '@/store';
 import { getRecentOrdersCount } from '@/utils/orders';
@@ -52,11 +51,6 @@ export function Sidebar() {
   const location = useLocation();
   const navigate = useNavigate();
   const { currentUser, logout } = useBackendSyncStore();
-  const notifications = useUIStore((s) => s.notifications);
-  const unreadNotificationsCount = useMemo(
-    () => notifications.filter((n) => !n.read).length,
-    [notifications]
-  );
   const orders = useOrderStore((s) => s.orders);
   const recentOrdersCount = useMemo(() => getRecentOrdersCount(orders), [orders]);
 
@@ -134,12 +128,6 @@ export function Sidebar() {
       title: 'Transactions',
       href: '/transactions',
       icon: CreditCard,
-    },
-    {
-      title: 'Notifications',
-      href: '/notifications',
-      icon: Bell,
-      badge: unreadNotificationsCount > 0 ? unreadNotificationsCount : undefined,
     },
     {
       title: 'Settings',

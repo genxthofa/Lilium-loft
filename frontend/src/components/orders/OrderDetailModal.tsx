@@ -195,8 +195,8 @@ export function OrderDetailModal({
   return (
     <>
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto p-4 sm:p-6">
-        <DialogHeader className="pb-3 border-b border-slate-100">
+      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto overflow-x-hidden p-4 sm:p-6">
+        <DialogHeader className="pb-3 border-b border-slate-100 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
             <div className="flex items-center gap-2.5">
               <div>
@@ -236,42 +236,42 @@ export function OrderDetailModal({
         </DialogHeader>
 
         {/* Billing Details & Shipping Details Summary */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 py-1">
-          <div className="p-3 bg-slate-50/80 rounded-xl border border-slate-100 space-y-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 py-1 min-w-0">
+          <div className="p-3 bg-slate-50/80 rounded-xl border border-slate-100 space-y-1 min-w-0">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
-              <User className="h-3.5 w-3.5 text-slate-500" />
+              <User className="h-3.5 w-3.5 text-slate-500 shrink-0" />
               <span>Billing Details</span>
             </div>
-            <p className="text-sm font-semibold text-slate-900">{order.customerName || 'Guest'}</p>
-            <p className="text-xs text-slate-600">{order.customerEmail || 'No email provided'}</p>
+            <p className="text-sm font-semibold text-slate-900 truncate">{order.customerName || 'Guest'}</p>
+            <p className="text-xs text-slate-600 break-all">{order.customerEmail || 'No email provided'}</p>
             {order.billing?.phone && (
               <p className="text-xs text-slate-500">{order.billing.phone}</p>
             )}
           </div>
 
-          <div className="p-3 bg-slate-50/80 rounded-xl border border-slate-100 space-y-1">
+          <div className="p-3 bg-slate-50/80 rounded-xl border border-slate-100 space-y-1 min-w-0">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
-              <MapPin className="h-3.5 w-3.5 text-slate-500" />
+              <MapPin className="h-3.5 w-3.5 text-slate-500 shrink-0" />
               <span>Shipping Details</span>
             </div>
-            <p className="text-sm font-semibold text-slate-900">{shipName}</p>
+            <p className="text-sm font-semibold text-slate-900 truncate">{shipName}</p>
             <p className="text-xs text-slate-600 line-clamp-2">{shipAddress || 'No address provided'}</p>
           </div>
         </div>
 
         {/* Ordered Items */}
-        <div className="space-y-2">
+        <div className="space-y-2 min-w-0">
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
             Ordered Items ({order.items.length})
           </h4>
-          <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100">
+          <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100 min-w-0">
             {order.items.map((item, idx) => {
               const img = getProductImage(item);
               const price = item.price || (item.quantity > 0 ? item.total / item.quantity : 0);
               const total = item.total || price * item.quantity;
               return (
-                <div key={idx} className="p-2.5 flex items-center justify-between gap-3 bg-white hover:bg-slate-50/50">
-                  <div className="flex items-center gap-3 min-w-0">
+                <div key={idx} className="p-2.5 flex items-center justify-between gap-3 bg-white hover:bg-slate-50/50 min-w-0">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
                     <div className="h-10 w-10 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
                       {img ? (
                         <img src={img} alt={item.name} className="h-full w-full object-cover" />
@@ -279,7 +279,7 @@ export function OrderDetailModal({
                         <Package className="h-4 w-4 text-slate-400" />
                       )}
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="text-xs font-semibold text-slate-900 truncate">{item.name}</p>
                       <p className="text-[11px] text-slate-500">
                         Qty: <strong className="text-slate-800">{item.quantity}</strong> × {formatCurrency(price, order.currency)}

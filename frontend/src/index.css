@@ -46,6 +46,11 @@
     line-height: 1.5;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
+  @media (max-width: 1023px) {
+    body {
+      font-size: 13px;
+    }
+  }
 }
 
 /* Custom scrollbars */
@@ -95,5 +100,45 @@
   }
   .scrollbar-none::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* Mobile & tablet (< 1024px): reduce text sizes by exactly 1px with whole integer px values */
+@media (max-width: 1023px) {
+  .text-xs,
+  .sm\:text-xs,
+  .md\:text-xs {
+    font-size: 11px;
+    line-height: 16px;
+  }
+  .text-sm,
+  .sm\:text-sm,
+  .md\:text-sm {
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .text-base,
+  .sm\:text-base,
+  .md\:text-base {
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .text-lg,
+  .sm\:text-lg,
+  .md\:text-lg {
+    font-size: 17px;
+    line-height: 26px;
+  }
+  .text-xl,
+  .sm\:text-xl,
+  .md\:text-xl {
+    font-size: 19px;
+    line-height: 28px;
+  }
+  .text-2xl,
+  .sm\:text-2xl,
+  .md\:text-2xl {
+    font-size: 23px;
+    line-height: 30px;
   }
 }

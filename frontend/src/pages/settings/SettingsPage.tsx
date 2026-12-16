@@ -256,25 +256,26 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="space-y-6 w-full pb-12">
-      {/* Header */}
-      <div>
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-          WooCommerce Store Settings
-        </h1>
-        <p className="text-sm text-slate-500 mt-0.5">
-          These are your live WooCommerce settings. Changes are saved straight
-          to the store.
-        </p>
-      </div>
-
+    <div className="space-y-4 sm:space-y-6 w-full pb-12">
       <Tabs
         value={activeTab || STORE_CHANGES}
         onValueChange={setActiveTab}
-        className="space-y-6"
+        className="space-y-4 sm:space-y-6"
       >
-        {/* Horizontal scrollable tabs container for mobile, tablet, and small screens */}
-        <div className="w-full overflow-x-auto pb-1.5 -mx-1 px-1 sm:mx-0 sm:px-0">
+        {/* Sticky Header + Tabs */}
+        <div className="sticky top-0 z-10 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 -mt-4 sm:-mt-6 pt-4 sm:pt-6 pb-2 bg-slate-50/95 backdrop-blur-sm space-y-3">
+          <div>
+            <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900">
+              WooCommerce Store Settings
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              These are your live WooCommerce settings. Changes are saved straight
+              to the store.
+            </p>
+          </div>
+
+          {/* Horizontal scrollable tabs container for mobile, tablet, and small screens */}
+          <div className="w-full overflow-x-auto pb-1 -mx-1 px-1 sm:mx-0 sm:px-0">
           <TabsList className="bg-slate-100 p-1 inline-flex w-max min-w-full sm:min-w-0 justify-start gap-1 h-auto flex-nowrap">
             {tabs.map((g) => {
               const Icon = GROUP_ICONS[g.id] ?? Settings;
@@ -311,6 +312,7 @@ export function SettingsPage() {
               <span>Store changes</span>
             </TabsTrigger>
           </TabsList>
+          </div>
         </div>
 
         <TabsContent value={WHATSAPP_TAB} className="mt-0">

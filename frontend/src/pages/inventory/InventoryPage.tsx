@@ -176,24 +176,26 @@ export function InventoryPage() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 truncate">
-            Inventory & Stock Control
-          </h1>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleExport}
-            className="gap-1.5 bg-white text-slate-700 h-9 px-3"
-          >
-            <Download className="h-4 w-4" />
-            <span>Export</span>
-          </Button>
+    <div className="space-y-4 sm:space-y-6">
+      {/* Sticky Page Header */}
+      <div className="sticky top-0 z-10 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 -mt-4 sm:-mt-6 pt-4 sm:pt-6 pb-2.5 bg-slate-50/95 backdrop-blur-sm">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 truncate">
+              Inventory & Stock Control
+            </h1>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExport}
+              className="gap-1.5 bg-white text-slate-700 h-9 px-3"
+            >
+              <Download className="h-4 w-4" />
+              <span>Export</span>
+            </Button>
+          </div>
         </div>
       </div>
 
