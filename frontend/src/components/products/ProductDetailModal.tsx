@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ImagePreviewModal } from '@/components/ui/image-preview-modal';
 import {
   Dialog,
   DialogContent,
@@ -37,6 +38,7 @@ export function ProductDetailModal({
   const navigate = useNavigate();
   const stockOf = useStockState();
   const [activeImg, setActiveImg] = useState(0);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   if (!product) return null;
 
@@ -68,6 +70,7 @@ export function ProductDetailModal({
   const descriptionText = htmlToText(product.shortDescription || product.description || 'No description provided.');
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader className="pb-3 border-b border-slate-100">
@@ -90,7 +93,14 @@ export function ProductDetailModal({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-1">
           {/* Left: Image & Thumbnails */}
           <div className="space-y-2">
-            <div className="aspect-square rounded-xl bg-slate-50 border border-slate-200 overflow-hidden flex items-center justify-center">
+            <div
+              onClick={() => {
+                if (currentImage) setPreviewOpen(true);
+              }}
+              className={`aspect-square rounded-xl bg-slate-50 border border-slate-200 overflow-hidden flex items-center justify-center ${
+                currentImage ? 'cursor-zoom-in' : ''
+              }`}
+            >
               {currentImage ? (
                 <img src={currentImage} alt={product.name} className="h-full w-full object-cover" />
               ) : (
@@ -234,5 +244,13 @@ export function ProductDetailModal({
         </div>
       </DialogContent>
     </Dialog>
+    <ImagePreviewModal
+      open={previewOpen}
+      onOpenChange={setPreviewOpen}
+      images={images.map((img) => ({ src: img.src, alt: img.alt || product.name }))}
+      initialIndex={activeImg}
+      title={product.name}
+    />
+    </>
   );
 }

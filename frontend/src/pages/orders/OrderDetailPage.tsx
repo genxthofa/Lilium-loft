@@ -22,6 +22,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { InvoiceModal } from '@/components/orders/InvoiceModal';
 import { DispatchModal } from '@/components/orders/DispatchModal';
 import { WhatsAppConfirmModal } from '@/components/orders/WhatsAppConfirmModal';
+import { ImagePreviewModal } from '@/components/ui/image-preview-modal';
 import { whatsappSettingsApi } from '@/services/api/endpoints';
 import {
   Select,
@@ -75,6 +76,7 @@ export function OrderDetailPage() {
   const [dispatchModalOpen, setDispatchModalOpen] = useState(false);
   const [waModalOpen, setWaModalOpen] = useState(false);
   const [pendingWaStatus, setPendingWaStatus] = useState<OrderStatus | null>(null);
+  const [previewImage, setPreviewImage] = useState<{ src: string; alt: string } | null>(null);
   const [pendingDispatch, setPendingDispatch] = useState<{
     courierName: string;
     trackingNumber: string;
@@ -380,7 +382,14 @@ export function OrderDetailPage() {
                   return (
                     <div key={item.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="flex items-center gap-3">
-                        <div className="h-12 w-12 rounded-lg bg-slate-100 overflow-hidden border border-slate-200 shrink-0">
+                        <div
+                          onClick={() => {
+                            if (itemImage) setPreviewImage({ src: itemImage, alt: item.name });
+                          }}
+                          className={`h-12 w-12 rounded-lg bg-slate-100 overflow-hidden border border-slate-200 shrink-0 ${
+                            itemImage ? 'cursor-zoom-in hover:opacity-90 transition-opacity' : ''
+                          }`}
+                        >
                           {itemImage ? (
                             <img
                               src={itemImage}
@@ -834,6 +843,14 @@ export function OrderDetailPage() {
         order={order}
         nextStatus={pendingWaStatus}
         onConfirm={handleConfirmWhatsApp}
+      />
+
+      <ImagePreviewModal
+        open={Boolean(previewImage)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setPreviewImage(null);
+        }}
+        images={previewImage ? [previewImage] : []}
       />
     </div>
   );

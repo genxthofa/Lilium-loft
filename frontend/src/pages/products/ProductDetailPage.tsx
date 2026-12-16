@@ -32,6 +32,7 @@ import { useStockState } from '@/hooks/useStockState';
 import { getErrorMessage } from '@/utils/errors';
 import { STICKY_COLUMN } from '@/utils/sticky';
 import { PageLoading } from '@/components/ui/page-loading';
+import { ImagePreviewModal } from '@/components/ui/image-preview-modal';
 import { toast } from 'sonner';
 
 export function ProductDetailPage() {
@@ -44,6 +45,7 @@ export function ProductDetailPage() {
   const product = products.find((p) => p.id === id);
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [stockModalOpen, setStockModalOpen] = useState(false);
   const [stockInput, setStockInput] = useState(product?.stockQuantity || 0);
@@ -270,7 +272,14 @@ export function ProductDetailPage() {
         <div className={`lg:col-span-5 xl:col-span-4 space-y-5 ${STICKY_COLUMN}`}>
           {/* Main Hero Image */}
           <Card className="overflow-hidden border-slate-200 shadow-sm">
-            <div className="aspect-square bg-slate-100 flex items-center justify-center relative group">
+            <div
+              onClick={() => {
+                if (product.images[activeImageIndex]) setPreviewOpen(true);
+              }}
+              className={`aspect-square bg-slate-100 flex items-center justify-center relative group ${
+                product.images[activeImageIndex] ? 'cursor-zoom-in' : ''
+              }`}
+            >
               {product.images[activeImageIndex] ? (
                 <img
                   src={product.images[activeImageIndex].src}
@@ -515,6 +524,14 @@ export function ProductDetailPage() {
         description={`Move "${product.name}" to the trash in WooCommerce? It will no longer be sold or shown in your store. It can be restored from the WooCommerce trash.`}
         confirmLabel="Move to trash"
         onConfirm={handleDelete}
+      />
+
+      <ImagePreviewModal
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+        images={product.images.map((img) => ({ src: img.src, alt: img.alt || product.name }))}
+        initialIndex={activeImageIndex}
+        title={product.name}
       />
     </div>
   );
